@@ -1,0 +1,34 @@
+/* Каркас */
+
+.chat {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 76px clamp(260px, 30%, 380px) minmax(0, 1fr);
+}
+
+.chat > main {
+  background: var(--pattern), var(--gradient);
+}
+
+.placeholder {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+}
+
+/* Служебный текст поверх фона переписки */
+.placeholder > *,
+.day,
+.empty {
+  padding: 4px 12px;
+  border-radius: 14px;
+  background: #00000080;
+  color: #ffffff;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}

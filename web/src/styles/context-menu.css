@@ -1,0 +1,63 @@
+/* Меню по правой кнопке */
+
+.context-menu {
+  position: fixed;
+  inset: auto;
+  min-width: 200px;
+  margin: 0;
+  padding: 6px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: 0 4px 24px #10232f4d;
+  color: var(--text);
+}
+
+.context-menu button {
+  width: 100%;
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px 0 10px;
+  border-radius: 8px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.context-menu button:is(:hover, :focus-visible) {
+  outline: none;
+  background: var(--hover);
+}
+
+.context-menu svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--hint);
+}
+
+.context-menu .danger,
+.context-menu .danger svg {
+  color: var(--danger);
+}
+
+.thread-notice {
+  position: absolute;
+  bottom: 96px;
+  left: 50%;
+  z-index: 1;
+  max-width: calc(100% - 32px);
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: #000000b3;
+  color: #ffffff;
+  font-size: 0.9375rem;
+  transform: translateX(-50%);
+  pointer-events: none;
+}

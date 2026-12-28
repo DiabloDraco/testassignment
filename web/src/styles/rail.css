@@ -1,0 +1,106 @@
+/* Полоса с иконками слева от списка диалогов */
+
+.rail {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  background: var(--rail);
+  color: var(--rail-text);
+}
+
+.rail-profile {
+  flex: none;
+  margin-bottom: 8px;
+  border-radius: 50%;
+}
+
+.rail-profile .avatar {
+  width: 42px;
+  height: 42px;
+  font-size: 1rem;
+}
+
+.rail-main {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.rail-button {
+  position: relative;
+  flex: none;
+  width: 100%;
+  min-height: 56px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 10px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+
+.rail-button:hover {
+  background: #ffffff14;
+}
+
+.rail-button[aria-pressed='true'] {
+  background: #ffffff1f;
+  color: #ffffff;
+}
+
+.rail :is(.rail-button, .rail-profile):focus-visible {
+  outline-color: #ffffff;
+  outline-offset: -3px;
+}
+
+.rail-button span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rail svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rail .badge {
+  position: absolute;
+  top: 3px;
+  left: calc(50% + 4px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 0.6875rem;
+  line-height: 18px;
+}
+
+/* На узком экране для полосы нет места: там кнопка меню и вкладки папок */
+@container app (width <= 760px) {
+  .rail {
+    display: none;
+  }
+}
+
+@container app (width > 760px) {
+  .menu-toggle,
+  .folder-tabs {
+    display: none;
+  }
+}

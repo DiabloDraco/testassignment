@@ -1,0 +1,59 @@
+/* Вкладки папок */
+
+.folder-tabs {
+  flex: none;
+  display: flex;
+  overflow-x: auto;
+  margin-bottom: 6px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+
+.folder-tabs button {
+  position: relative;
+  flex: none;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  color: var(--hint);
+  font-weight: 500;
+}
+
+.folder-tabs button:hover {
+  color: var(--text);
+}
+
+.folder-tabs button[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.folder-tabs button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 12px 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--accent);
+}
+
+.folder-tabs button:focus-visible {
+  outline-offset: -3px;
+}
+
+.folder-tabs .badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  font-size: 0.75rem;
+  line-height: 20px;
+}
+
+/* Окно «Добавить в папку» */
+.folder-picker-list {
+  max-height: 260px;
+  margin: 0 -12px 12px;
+  overflow-y: auto;
+}

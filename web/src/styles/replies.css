@@ -1,0 +1,79 @@
+/* Ответы: цитата в сообщении и над полем ввода */
+
+.quote {
+  min-width: 0;
+  display: grid;
+  padding: 3px 10px 3px 8px;
+  border-left: 3px solid var(--accent);
+  border-radius: 5px;
+  background: var(--accent-soft);
+  font-size: 0.875rem;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.quote-name,
+.quote-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quote-name {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.bubble > .quote {
+  width: 100%;
+  margin: 2px 0 4px;
+}
+
+.bubble.visual > .quote {
+  width: calc(100% - 16px);
+  margin: 8px;
+}
+
+.bubble.visual > .quote + .media {
+  border-radius: 0;
+}
+
+.mine > .quote {
+  border-color: var(--mine-meta);
+  background: color-mix(in srgb, var(--mine-meta) 14%, transparent);
+}
+
+.mine > .quote .quote-name {
+  color: var(--mine-meta);
+}
+
+.composer-box:has(.reply-bar) {
+  flex-wrap: wrap;
+}
+
+.reply-bar {
+  flex: 0 0 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0 0 15px;
+}
+
+.reply-bar .quote {
+  flex: 1;
+}
+
+.reply-bar > svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.composer .reply-bar .icon-button {
+  margin: 0 7px 0 0;
+}

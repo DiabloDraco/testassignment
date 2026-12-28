@@ -1,0 +1,92 @@
+/* «Избранное» */
+
+.avatar.saved {
+  background: linear-gradient(#53b4f3, #3390ec);
+}
+
+.avatar.saved svg {
+  width: 50%;
+  height: 50%;
+  fill: #ffffff;
+  stroke: none;
+}
+
+.forwarded {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.mine .forwarded {
+  color: var(--mine-meta);
+}
+
+.bubble.visual > .forwarded {
+  margin: 6px 12px;
+}
+
+.bubble.visual > .forwarded + .media {
+  border-radius: 0;
+}
+
+/* Кнопка стоит сбоку от сообщения и видна, пока на него наведён курсор */
+.save {
+  position: absolute;
+  bottom: 0;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #00000059;
+  color: #ffffff;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.mine > .save {
+  right: calc(100% + 8px);
+}
+
+.theirs > .save {
+  left: calc(100% + 12px);
+}
+
+/* Невидимый мостик, чтобы курсор дошёл до кнопки и она не пропала */
+.save::before {
+  content: '';
+  position: absolute;
+  inset: 0 -14px;
+}
+
+.bubble:hover > .save,
+.bubble:focus-within > .save,
+.save.done {
+  opacity: 1;
+}
+
+.bubble:focus {
+  outline: none;
+}
+
+.save svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.save.done svg {
+  fill: currentColor;
+}
+
+/* На телефоне навести нельзя: кнопка появляется по нажатию на сообщение,
+   а до этого не должна ловить случайные касания */
+@media (hover: none) {
+  .bubble:not(:focus-within) > .save:not(.done) {
+    pointer-events: none;
+  }
+}

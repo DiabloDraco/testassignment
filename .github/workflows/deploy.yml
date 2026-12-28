@@ -1,0 +1,100 @@
+name: Проверка и выкладка
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Проверка и сборка
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      # Временная база для тестов, живёт только во время проверки
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: chat
+          POSTGRES_PASSWORD: chat
+          POSTGRES_DB: chat_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U chat"
+          --health-interval 3s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # Мобилка собирается отдельно, её зависимости здесь не нужны
+      - run: npm ci -w server -w web -w @chat/shared --no-audit --no-fund
+      - run: npm run typecheck -w server -w web -w @chat/shared
+      - run: npm run lint -w server -w web
+      - run: npm test -w server -w @chat/shared
+      - run: npm run test:e2e
+      - run: bash deploy/pack.sh chat.tar.gz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: chat
+          path: chat.tar.gz
+          retention-days: 7
+
+  deploy:
+    name: Выкладка
+    needs: check
+    # Пока папка на сервере не указана, только проверяем
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DEPLOY_PATH != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    # Две выкладки сразу не идут, а начатую не обрываем
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    env:
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      SSH_KEY: ${{ secrets.SSH_KEY }}
+      SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+      SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+      VERSION: ${{ github.run_number }}-${{ github.run_attempt }}-${{ github.sha }}
+    steps:
+      - name: Проверить, что доступ к серверу настроен
+        run: |
+          for name in SSH_HOST SSH_USER SSH_KEY SSH_KNOWN_HOSTS; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Не задан секрет $name, см. раздел «Выкладка» в README"
+              exit 1
+            fi
+          done
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: chat
+      - name: Подготовить SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/chat)
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          {
+            echo 'Host chat'
+            echo "  HostName $SSH_HOST"
+            echo "  User $SSH_USER"
+            echo "  Port $SSH_PORT"
+            echo '  IdentityFile ~/.ssh/chat'
+            echo '  IdentitiesOnly yes'
+            echo '  StrictHostKeyChecking yes'
+          } > ~/.ssh/config
+      - name: Отправить и включить новую версию
+        run: |
+          ssh chat "mkdir -p '$DEPLOY_PATH/incoming'"
+          scp chat.tar.gz "chat:$DEPLOY_PATH/incoming/$VERSION.tar.gz"
+          ssh chat "bash -s -- '$DEPLOY_PATH' '$VERSION'" < deploy/release.sh

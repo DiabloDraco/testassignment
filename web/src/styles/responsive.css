@@ -1,0 +1,80 @@
+/* Планшет: пока открыт диалог, от списка остаются аватарки, а место
+   достаётся переписке. Весь список возвращает стрелка «назад» */
+@container app (760px < width <= 900px) {
+  .chat.has-thread {
+    grid-template-columns: 76px 76px minmax(0, 1fr);
+  }
+
+  .chat.has-thread
+    .sidebar
+    > :is(.sidebar-head, .notice, .hint, .sidebar-empty) {
+    display: none;
+  }
+
+  .chat.has-thread .rows {
+    padding: 8px 4px;
+    scrollbar-width: none;
+  }
+
+  .chat.has-thread .rows-title {
+    display: none;
+  }
+
+  .chat.has-thread .row {
+    position: relative;
+    min-height: 66px;
+    grid-template-columns: 54px;
+    justify-content: center;
+    padding: 6px 0;
+  }
+
+  /* Имя остаётся для программ чтения с экрана */
+  .chat.has-thread .row > :is(.row-name, .row-text, .row-time) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  .chat.has-thread .row > .badge {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+  }
+
+  .back {
+    display: grid;
+    padding: 10px 4px;
+    color: var(--hint);
+  }
+}
+
+/* Телефон: видно что-то одно, список или диалог */
+@container app (width <= 760px) {
+  .chat {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chat.has-thread .sidebar,
+  .chat:not(.has-thread) > main {
+    display: none;
+  }
+
+  .back {
+    display: grid;
+    padding: 10px 4px;
+    color: var(--hint);
+  }
+
+  .thread-head {
+    padding: 8px 12px;
+  }
+
+  .messages {
+    padding: 12px;
+  }
+
+  .composer {
+    padding: 0 12px 12px;
+  }
+}

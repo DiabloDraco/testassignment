@@ -1,0 +1,97 @@
+/* Переписка */
+
+.thread {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.thread-head {
+  position: relative;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 20px;
+  background: var(--paper);
+  box-shadow: 0 1px 2px #72727240;
+}
+
+.thread-head .avatar {
+  width: 42px;
+  height: 42px;
+  font-size: 1rem;
+}
+
+.thread-head .avatar::after {
+  display: none;
+}
+
+.thread-head div {
+  min-width: 0;
+}
+
+.thread-peer {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.thread-head h1 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.thread-head h1 button {
+  max-width: 100%;
+  display: block;
+  font-weight: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thread-head h1 button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+}
+
+.thread-head h1 button:focus-visible {
+  outline: none;
+}
+
+.thread-head h1 button:focus-visible::after {
+  outline: 3px solid var(--accent);
+}
+
+.thread-head p {
+  font-size: 0.875rem;
+  line-height: 1.3;
+  color: var(--hint);
+}
+
+.back {
+  display: none;
+}
+
+.back svg,
+.send svg,
+.ticks {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.send svg,
+.back svg {
+  width: 24px;
+  height: 24px;
+}

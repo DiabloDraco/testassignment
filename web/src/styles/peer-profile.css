@@ -1,0 +1,197 @@
+/* Профиль собеседника */
+
+.peer-profile .settings-close svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.peer-profile .panel-body {
+  padding-inline: 0;
+}
+
+.profile-card p {
+  color: var(--hint);
+}
+
+.peer-info {
+  margin: 0;
+  padding: 12px 20px;
+  border-block: 1px solid var(--line);
+}
+
+.peer-info dt {
+  font-size: 0.875rem;
+  color: var(--hint);
+}
+
+.peer-info dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.peer-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.peer-tabs button {
+  position: relative;
+  flex: 1;
+  height: 46px;
+  color: var(--hint);
+  font-weight: 500;
+}
+
+.peer-tabs button:hover {
+  color: var(--text);
+}
+
+.peer-tabs button[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.peer-tabs button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 20px 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--accent);
+}
+
+.peer-tabs button:focus-visible {
+  outline-offset: -3px;
+}
+
+.shared-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.shared .panel-hint {
+  padding-top: 16px;
+}
+
+.shared-row {
+  position: relative;
+}
+
+.shared-open {
+  width: 100%;
+  min-height: 64px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-content: center;
+  gap: 2px 12px;
+  padding: 8px 20px;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.shared-open:hover {
+  background: var(--hover);
+}
+
+.shared-open:focus-visible {
+  outline-offset: -3px;
+}
+
+.shared-open .round {
+  grid-row: 1 / 3;
+}
+
+.shared-title,
+.shared-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shared-title {
+  align-self: end;
+  font-weight: 500;
+}
+
+.shared-day,
+.shared-note {
+  font-size: 0.8125rem;
+  color: var(--hint);
+}
+
+.shared-day {
+  align-self: end;
+}
+
+.shared-note {
+  grid-column: 2 / -1;
+  font-size: 0.875rem;
+}
+
+.shared-circle {
+  position: relative;
+  overflow: hidden;
+  background: #000000;
+}
+
+.shared-circle > * {
+  grid-area: 1 / 1;
+}
+
+.shared-circle video {
+  width: 46px;
+  height: 46px;
+  object-fit: cover;
+  opacity: 0.75;
+}
+
+.shared-circle svg {
+  z-index: 1;
+}
+
+/* Полоска под строкой появляется, пока слушают: высота строки не меняется */
+.shared-seek {
+  position: absolute;
+  right: 20px;
+  bottom: 0;
+  left: 78px;
+  height: 12px;
+  margin: 0;
+  appearance: none;
+  background: linear-gradient(
+      to right,
+      var(--accent) var(--played),
+      var(--line) var(--played)
+    )
+    center / 100% 3px no-repeat;
+  cursor: pointer;
+}
+
+.shared-seek::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.shared-seek::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.circle-viewer .circle {
+  width: min(400px, 100% - 32px, 100dvh / var(--scale) - 160px);
+}

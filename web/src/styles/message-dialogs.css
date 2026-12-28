@@ -1,0 +1,83 @@
+/* Окна пересылки и удаления */
+
+.chooser {
+  width: min(400px, 100vw / var(--scale) - 32px);
+  height: min(600px, 100dvh / var(--scale) - 32px);
+  border-radius: 16px;
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.chooser[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.chooser-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px 8px 20px;
+}
+
+.chooser-head h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.chooser-search {
+  display: flex;
+  padding: 0 16px 10px;
+}
+
+.chooser > .form-error {
+  margin: 0 20px 10px;
+}
+
+.confirm {
+  width: min(360px, 100vw / var(--scale) - 32px);
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+.confirm form {
+  padding: 20px 22px 14px;
+}
+
+.confirm h2 {
+  margin-bottom: 14px;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.confirm p {
+  margin: 0;
+}
+
+.confirm p + .confirm-check {
+  margin-top: 14px;
+}
+
+.confirm-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.confirm-check input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--accent);
+}
+
+.confirm-check span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.confirm .danger {
+  color: var(--danger);
+}

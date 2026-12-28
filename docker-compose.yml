@@ -1,0 +1,61 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: chat
+      POSTGRES_PASSWORD: chat
+      POSTGRES_DB: chat
+    ports: ['5432:5432']
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./docker/create-test-db.sql:/docker-entrypoint-initdb.d/test-db.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U chat']
+      interval: 3s
+      retries: 20
+
+  server:
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: docker/server.Dockerfile
+    environment:
+      DATABASE_URL: postgres://chat:chat@db:5432/chat
+      # Для настоящего развёртывания задайте свой секрет в переменной окружения
+      JWT_SECRET: ${JWT_SECRET:-local-demo-secret}
+      # Ключ для примера. Для настоящего развёртывания создайте свой и сохраните его
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff}
+      CORS_ORIGIN: http://localhost:8080
+      # Адрес nginx: только ему верим, когда он называет IP человека
+      TRUST_PROXY: 172.28.5.10
+      # Без них коды регистрации печатаются в журнал: docker compose logs server
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    ports: ['3000:3000']
+    volumes:
+      - uploads:/app/server/uploads
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    profiles: [app]
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    ports: ['8080:80']
+    depends_on: [server]
+    networks:
+      default:
+        ipv4_address: 172.28.5.10
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.28.5.0/24
+
+volumes:
+  uploads:
+  db-data:

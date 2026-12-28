@@ -1,0 +1,97 @@
+/* Фоны переписки. Атрибут стоит и на :root, и на образцах в настройках */
+[data-wallpaper] {
+  --pattern: url('/chat-pattern.svg');
+  --gradient: linear-gradient(
+    135deg,
+    #dbddbb,
+    #8fc09a 45%,
+    #d5d88d 75%,
+    #88b884
+  );
+}
+
+[data-wallpaper='blue'] {
+  --gradient: linear-gradient(
+    135deg,
+    #d3e8f5,
+    #8fbfe0 45%,
+    #b9dbe8 75%,
+    #7fb2d9
+  );
+}
+
+[data-wallpaper='sunset'] {
+  --gradient: linear-gradient(
+    135deg,
+    #fbe3c0,
+    #f0b08f 45%,
+    #f6cf9c 75%,
+    #e69a92
+  );
+}
+
+[data-wallpaper='violet'] {
+  --gradient: linear-gradient(
+    135deg,
+    #e6dcf5,
+    #b9a5e0 45%,
+    #dcc3e8 75%,
+    #a294d6
+  );
+}
+
+[data-wallpaper='plain'] {
+  --pattern: none;
+  --gradient: linear-gradient(#dfe5ea, #dfe5ea);
+}
+
+:root[data-theme='dark'],
+:root[data-theme='dark'] [data-wallpaper] {
+  --pattern: url('/chat-pattern-light.svg');
+  --gradient: linear-gradient(
+    135deg,
+    #14261f,
+    #0f1b1a 45%,
+    #1f2a1a 75%,
+    #12241b
+  );
+}
+
+:root[data-theme='dark'][data-wallpaper='blue'],
+:root[data-theme='dark'] [data-wallpaper='blue'] {
+  --gradient: linear-gradient(
+    135deg,
+    #12283b,
+    #0e1a26 45%,
+    #16303f 75%,
+    #0f2233
+  );
+}
+
+:root[data-theme='dark'][data-wallpaper='sunset'],
+:root[data-theme='dark'] [data-wallpaper='sunset'] {
+  --gradient: linear-gradient(
+    135deg,
+    #38241a,
+    #21161a 45%,
+    #3a2a1c 75%,
+    #2d181c
+  );
+}
+
+:root[data-theme='dark'][data-wallpaper='violet'],
+:root[data-theme='dark'] [data-wallpaper='violet'] {
+  --gradient: linear-gradient(
+    135deg,
+    #271f3d,
+    #171428 45%,
+    #2f2240 75%,
+    #1c1833
+  );
+}
+
+:root[data-theme='dark'][data-wallpaper='plain'],
+:root[data-theme='dark'] [data-wallpaper='plain'] {
+  --pattern: none;
+  --gradient: linear-gradient(#0e1621, #0e1621);
+}

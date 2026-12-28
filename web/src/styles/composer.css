@@ -1,0 +1,192 @@
+.composer {
+  position: relative;
+  padding: 4px 24px 20px;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.composer-box {
+  flex: 1;
+  min-width: 0;
+  min-height: 54px;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 1px 2px #10232f26;
+}
+
+.composer textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 54px;
+  max-height: 180px;
+  padding: 16px 18px 16px 4px;
+  border: 0;
+  background: none;
+  font-size: var(--message-size);
+  caret-color: var(--accent);
+  resize: none;
+  field-sizing: content;
+}
+
+.composer textarea:focus {
+  outline: none;
+}
+
+.composer textarea::placeholder {
+  color: var(--hint);
+}
+
+.send {
+  flex: none;
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--blue);
+  color: #ffffff;
+  box-shadow: 0 1px 2px #10232f26;
+  transition: background-color 0.15s;
+}
+
+.send:hover {
+  background: var(--blue-dark);
+}
+
+.composer .icon-button {
+  margin: 7px;
+}
+
+.composer .icon-button svg,
+.attach-menu svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.composer-error {
+  position: absolute;
+  inset: auto 16px 100%;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin: 0 auto 4px;
+  padding: 6px 14px;
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--danger);
+  font-size: 0.875rem;
+}
+
+.attach {
+  position: relative;
+}
+
+.attach-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 1;
+  width: max-content;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 0 4px 20px #10232f40;
+}
+
+.attach-menu button {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 18px 0 12px;
+  border-radius: 10px;
+}
+
+.attach-menu button:hover {
+  background: var(--hover);
+}
+
+.attach-menu svg {
+  color: var(--hint);
+}
+
+.recording {
+  align-items: center;
+  gap: 10px;
+  padding-right: 16px;
+}
+
+.recording .icon-button {
+  margin-right: 0;
+  color: var(--danger);
+}
+
+.recording-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--danger);
+  animation: blink 1s ease-in-out infinite alternate;
+}
+
+.recording-hint {
+  color: var(--hint);
+}
+
+@keyframes blink {
+  to {
+    opacity: 0.2;
+  }
+}
+
+.composer-error.hint-only {
+  color: var(--text);
+}
+
+/* Кнопку держат: ни прокрутки, ни выделения, ни меню браузера */
+.record {
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition:
+    background-color 0.15s,
+    transform 0.15s;
+}
+
+.recording-now {
+  transform: scale(1.2);
+}
+
+.record-lock {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  width: 34px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 17px;
+  background: var(--paper);
+  color: var(--hint);
+  box-shadow: 0 1px 4px #10232f40;
+  transform: translateX(-50%);
+}
+
+.record-lock svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
