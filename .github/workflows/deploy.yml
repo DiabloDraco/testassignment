@@ -49,52 +49,39 @@ jobs:
   deploy:
     name: Выкладка
     needs: check
-    # Пока папка на сервере не указана, только проверяем
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DEPLOY_PATH != ''
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: production
+    environment:
+      name: production
+      url: https://chat.thatnerdguy.uz
     # Две выкладки сразу не идут, а начатую не обрываем
     concurrency:
       group: deploy
       cancel-in-progress: false
     env:
-      SSH_HOST: ${{ secrets.SSH_HOST }}
-      SSH_USER: ${{ secrets.SSH_USER }}
-      SSH_KEY: ${{ secrets.SSH_KEY }}
-      SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
-      SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
-      DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+      SERVER: chat@chat.thatnerdguy.uz
+      FOLDER: /var/www/chat
       VERSION: ${{ github.run_number }}-${{ github.run_attempt }}-${{ github.sha }}
     steps:
-      - name: Проверить, что доступ к серверу настроен
-        run: |
-          for name in SSH_HOST SSH_USER SSH_KEY SSH_KNOWN_HOSTS; do
-            if [ -z "${!name}" ]; then
-              echo "::error::Не задан секрет $name, см. раздел «Выкладка» в README"
-              exit 1
-            fi
-          done
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: chat
       - name: Подготовить SSH
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
         run: |
+          if [ -z "$SSH_KEY" ]; then
+            echo '::error::Не задан секрет SSH_KEY, см. раздел «Выкладка» в README'
+            exit 1
+          fi
           install -m 700 -d ~/.ssh
-          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/chat)
-          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          {
-            echo 'Host chat'
-            echo "  HostName $SSH_HOST"
-            echo "  User $SSH_USER"
-            echo "  Port $SSH_PORT"
-            echo '  IdentityFile ~/.ssh/chat'
-            echo '  IdentitiesOnly yes'
-            echo '  StrictHostKeyChecking yes'
-          } > ~/.ssh/config
+          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519)
+          # Ключ сервера известен заранее, поэтому подменить его по дороге нельзя
+          cp deploy/known_hosts ~/.ssh/known_hosts
       - name: Отправить и включить новую версию
         run: |
-          ssh chat "mkdir -p '$DEPLOY_PATH/incoming'"
-          scp chat.tar.gz "chat:$DEPLOY_PATH/incoming/$VERSION.tar.gz"
-          ssh chat "bash -s -- '$DEPLOY_PATH' '$VERSION'" < deploy/release.sh
+          ssh "$SERVER" "mkdir -p '$FOLDER/incoming'"
+          scp chat.tar.gz "$SERVER:$FOLDER/incoming/$VERSION.tar.gz"
+          ssh "$SERVER" "bash -s -- '$FOLDER' '$VERSION'" < deploy/release.sh

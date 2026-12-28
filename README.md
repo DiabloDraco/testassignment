@@ -100,56 +100,50 @@ cd android && ./gradlew assembleRelease
 
 ### Первая настройка сервера
 
-Ubuntu, команды от имени пользователя с `sudo`. Домен уже должен указывать на сервер:
-без HTTPS браузер не даст доступ к микрофону и камере.
+Уже сделана для https://chat.thatnerdguy.uz. Чтобы повторить на другом сервере, замените
+домен в [nginx.conf](deploy/nginx.conf) и [deploy.yml](.github/workflows/deploy.yml),
+а в [known_hosts](deploy/known_hosts) положите вывод `ssh-keyscan -t ed25519 домен`.
+Команды для Debian или Ubuntu, от `root`. Домен уже должен указывать на сервер: без HTTPS
+браузер не даст доступ к микрофону и камере.
 
 ```bash
 # Node.js, PM2, PostgreSQL, nginx
-curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-sudo apt install -y nodejs postgresql nginx certbot python3-certbot-nginx
-sudo npm install -g pm2
+curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+apt install -y nodejs postgresql nginx certbot python3-certbot-nginx
+npm install -g pm2
 
-# Отдельный пользователь, под ним работает чат и заходит GitHub
-sudo adduser --disabled-password --gecos "" chat
-sudo install -d -o chat -g chat /var/www/chat
-sudo install -d -o chat -g chat -m 700 /var/www/chat/shared
+# Отдельный пользователь: под ним работает чат и заходит GitHub
+adduser --disabled-password --gecos "" chat
+install -d -o chat -g chat /var/www/chat
+install -d -o chat -g chat -m 700 /var/www/chat/shared /home/chat/.ssh
 
 # База: пароль придумайте и впишите потом в .env
 sudo -u postgres createuser --pwprompt chat
 sudo -u postgres createdb --owner chat chat
 
 # Чат поднимется сам после перезагрузки сервера
-sudo env PATH=$PATH pm2 startup systemd -u chat --hp /home/chat
+pm2 startup systemd -u chat --hp /home/chat
 ```
 
-Настройки возьмите из [.env.example](server/.env.example) и сохраните на сервере
+**Настройки** возьмите из [.env.example](server/.env.example) и сохраните на сервере
 в `/var/www/chat/shared/.env` (владелец `chat`, права `600`). Для `JWT_SECRET`
 и `ENCRYPTION_KEY` создайте разные ключи командой `openssl rand -hex 32`, поставьте
-`HOST=127.0.0.1` и `CORS_ORIGIN=https://ваш-домен`, `UPLOADS_DIR` оставьте как есть.
+`HOST=127.0.0.1`, `PORT=4300` и `CORS_ORIGIN=https://домен`, а `UPLOADS_DIR` не меняйте.
 
-Сайт: скопируйте [nginx.conf](deploy/nginx.conf) в `/etc/nginx/sites-available/chat`,
-замените домен и включите.
+**Сайт и HTTPS.** Сначала сертификат, затем [nginx.conf](deploy/nginx.conf):
 
 ```bash
-sudo ln -s /etc/nginx/sites-available/chat /etc/nginx/sites-enabled/chat
-sudo nginx -t && sudo systemctl reload nginx
-sudo certbot --nginx -d ваш-домен
+certbot certonly --nginx -d домен
+mkdir -p /var/www/letsencrypt
+cp nginx.conf /etc/nginx/sites-available/домен
+ln -s /etc/nginx/sites-available/домен /etc/nginx/sites-enabled/
+nginx -t && systemctl reload nginx
 ```
 
-### Доступ для GitHub
-
-Создайте отдельный ключ, `ssh-keygen -t ed25519 -f chat_deploy -N ""`, и допишите
-`chat_deploy.pub` в `/home/chat/.ssh/authorized_keys`. Затем в репозитории откройте
-Settings → Secrets and variables → Actions.
-
-| Где | Имя | Значение |
-| --- | --- | --- |
-| Secrets | `SSH_HOST` | Адрес сервера |
-| Secrets | `SSH_USER` | `chat` |
-| Secrets | `SSH_KEY` | Содержимое `chat_deploy` целиком |
-| Secrets | `SSH_KNOWN_HOSTS` | Вывод `ssh-keyscan адрес-сервера` |
-| Secrets | `SSH_PORT` | Только если порт не 22 |
-| Variables | `DEPLOY_PATH` | `/var/www/chat`. Пока не задан, Actions только проверяет код |
+**Доступ для GitHub.** Создайте отдельный ключ: `ssh-keygen -t ed25519 -f chat_deploy -N ""`.
+Открытую часть, `chat_deploy.pub`, допишите в `/home/chat/.ssh/authorized_keys`, а закрытую,
+файл `chat_deploy` целиком, добавьте в секреты репозитория под именем `SSH_KEY`: Settings →
+Secrets and variables → Actions.
 
 Копию базы и `shared/uploads` делайте вместе, а `ENCRYPTION_KEY` храните отдельно:
 без него ни то, ни другое не прочитать.
