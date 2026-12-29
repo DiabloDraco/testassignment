@@ -33,7 +33,7 @@ export function useHoldToRecord({
   const [locked, setLocked] = useState(false);
   const held = useRef(false);
   const started = useRef(false);
-  const origin = useRef({ x: 0, y: 0 });
+  const origin = useRef({ x: 0, y: 0, finger: 0 });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const recording = recorder.seconds !== null;
 
@@ -55,7 +55,11 @@ export function useHoldToRecord({
 
   const press = ({ nativeEvent }: GestureResponderEvent) => {
     held.current = true;
-    origin.current = { x: nativeEvent.pageX, y: nativeEvent.pageY };
+    origin.current = {
+      x: nativeEvent.pageX,
+      y: nativeEvent.pageY,
+      finger: nativeEvent.identifier,
+    };
     // Отпускание затерялось, и запись идёт сама: снова берём её под палец
     started.current = recording;
     if (recording) return;
@@ -69,6 +73,8 @@ export function useHoldToRecord({
 
   const move = ({ nativeEvent }: GestureResponderEvent) => {
     if (!held.current || !started.current) return;
+    // Другим пальцем переворачивают камеру
+    if (nativeEvent.identifier !== origin.current.finger) return;
     if (origin.current.x - nativeEvent.pageX > CANCEL_DISTANCE) cancel();
     else if (origin.current.y - nativeEvent.pageY > LOCK_DISTANCE) lock();
   };

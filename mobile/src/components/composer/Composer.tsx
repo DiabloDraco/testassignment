@@ -109,7 +109,12 @@ export function Composer({
   return (
     <>
       {cameraOpen && (
-        <CirclePreview seconds={seconds ?? 0} onReady={cameraReady} />
+        <CirclePreview
+          seconds={seconds ?? 0}
+          facing={recorder.facing}
+          onReady={cameraReady}
+          onFlip={recorder.flip}
+        />
       )}
       <View
         style={[
