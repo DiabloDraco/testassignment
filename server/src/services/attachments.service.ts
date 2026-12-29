@@ -22,12 +22,12 @@ import type { Cipher } from '../utils/cipher.js';
 import { visibleTo } from '../utils/message-view.js';
 import { normalizeInfo } from '../utils/media-type.js';
 
-export const MAX_ATTACHMENT_BYTES = 100 * 1024 * 1024;
+export const MAX_ATTACHMENT_BYTES = 50 * 1024 * 1024;
 
 const CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
 const FORGET_UNSENT_MS = 24 * 60 * 60 * 1000;
 
-export const fileTooLarge = () => tooLarge('Файл больше 100 МБ');
+export const fileTooLarge = () => tooLarge('Файл больше 50 МБ');
 
 /** Запись именно такая, чтобы работал индекс messages_attachment_idx */
 const withFile = (url: string) => where(literal(`attachment->>'url'`), url);

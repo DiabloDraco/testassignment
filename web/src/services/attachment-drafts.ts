@@ -44,7 +44,7 @@ export async function prepareFiles(
     drafts,
     error:
       fitting.length < files.length
-        ? t('Пустые файлы и файлы больше 100 МБ отправить нельзя')
+        ? t('Пустые файлы и файлы больше 50 МБ отправить нельзя')
         : null,
   };
 }

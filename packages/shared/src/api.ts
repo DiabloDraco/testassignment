@@ -22,7 +22,7 @@ export class ApiError extends Error {
 }
 
 /** Столько же разрешает сервер */
-export const MAX_ATTACHMENT_BYTES = 100 * 1024 * 1024;
+export const MAX_ATTACHMENT_BYTES = 50 * 1024 * 1024;
 
 const TIMEOUT_MS = 10_000;
 

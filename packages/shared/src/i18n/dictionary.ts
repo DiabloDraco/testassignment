@@ -300,9 +300,9 @@ export const dictionary = {
     'Yuborishni bekor qilish, {percent}% yuklandi',
     'Cancel sending, {percent}% uploaded',
   ],
-  'Пустые файлы и файлы больше 100 МБ отправить нельзя': [
-    'Bo‘sh va 100 MB dan katta fayllarni yuborib bo‘lmaydi',
-    'Empty files and files over 100 MB cannot be sent',
+  'Пустые файлы и файлы больше 50 МБ отправить нельзя': [
+    'Bo‘sh va 50 MB dan katta fayllarni yuborib bo‘lmaydi',
+    'Empty files and files over 50 MB cannot be sent',
   ],
   'Голосовое: удерживайте, чтобы записать, нажмите, чтобы перейти к кружку': [
     'Ovozli xabar: yozish uchun bosib turing, video xabarga o‘tish uchun bir marta bosing',
@@ -514,8 +514,8 @@ export const dictionary = {
   ],
   'Файл пустой': ['Fayl bo‘sh', 'The file is empty'],
   'Файл не найден': ['Fayl topilmadi', 'File not found'],
-  'Файл больше 100 МБ': [
-    'Fayl 100 MB dan katta',
-    'The file is larger than 100 MB',
+  'Файл больше 50 МБ': [
+    'Fayl 50 MB dan katta',
+    'The file is larger than 50 MB',
   ],
 } satisfies Record<string, [uz: string, en: string]>;

@@ -758,7 +758,7 @@ describe('Чат (e2e)', () => {
           headers: {
             Authorization: `Bearer ${ann.token}`,
             'Content-Type': 'application/octet-stream',
-            'Content-Length': 100 * 1024 * 1024 + 1,
+            'Content-Length': 50 * 1024 * 1024 + 1,
           },
         });
         huge.on('error', reject);
