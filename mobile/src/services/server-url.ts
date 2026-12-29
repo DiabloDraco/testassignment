@@ -1,22 +1,16 @@
-import Constants from 'expo-constants';
 import { readItem, writeItem } from './storage';
 
 const KEY = 'chat.server';
 
 /**
- * Адрес сервера, пока человек не ввёл свой. В разработке телефон уже знает
- * адрес компьютера, с которого загрузил приложение, и сервер запущен там же
- * на порту 3000.
+ * Адрес, пока человек не ввёл свой. Для своего сервера его меняют на экране
+ * входа или задают в EXPO_PUBLIC_API_URL при запуске и сборке.
  */
-function defaultServerUrl(): string {
-  if (process.env.EXPO_PUBLIC_API_URL) return process.env.EXPO_PUBLIC_API_URL;
-  const host = Constants.expoConfig?.hostUri?.split(':')[0];
-  // 10.0.2.2: так эмулятор Android видит localhost компьютера
-  return `http://${host ?? '10.0.2.2'}:3000`;
-}
+const DEFAULT_URL =
+  process.env.EXPO_PUBLIC_API_URL || 'https://chat.thatnerdguy.uz';
 
 /** Куда входили в прошлый раз, а если ещё не входили, адрес по умолчанию. */
-export const loadServerUrl = () => readItem(KEY) ?? defaultServerUrl();
+export const loadServerUrl = () => readItem(KEY) ?? DEFAULT_URL;
 
 export const saveServerUrl = (url: string) => writeItem(KEY, url);
 

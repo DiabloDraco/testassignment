@@ -1,5 +1,6 @@
 import { type Attachment, t } from '@chat/shared';
 import { Directory, File, FileMode, Paths } from 'expo-file-system';
+import { Platform, Share } from 'react-native';
 import SaveAs from '../../modules/save-as';
 import { attachmentSource } from './attachment-source';
 
@@ -53,18 +54,42 @@ export async function openAttachment(attachment: Attachment): Promise<void> {
 
 /** Спрашивает у человека, куда сохранить. false, если он передумал. */
 export async function saveAttachment(attachment: Attachment): Promise<boolean> {
-  const uri = await SaveAs.pickAsync(
+  if (Platform.OS === 'ios') return share(attachment);
+  const target = await pickTarget(
     safeName(attachment.name),
     attachment.type.split(';')[0] || DEFAULT_TYPE,
   );
-  if (!uri) return false;
+  if (!target) return false;
   const file = await fetchToCache(attachment);
   try {
-    await write(file, new File(uri));
+    await write(file, target);
   } catch (error) {
     throw new Error(t('Не удалось сохранить файл'), { cause: error });
   }
   return true;
+}
+
+/** На iPhone файл сохраняют через «Поделиться»: в «Файлы» или в «Фото». */
+async function share(attachment: Attachment): Promise<boolean> {
+  const file = await fetchToCache(attachment);
+  const { action } = await Share.share({ url: file.uri });
+  return action === Share.sharedAction;
+}
+
+/** Новый пустой файл там, где укажет человек. null, если он передумал. */
+async function pickTarget(name: string, type: string): Promise<File | null> {
+  if (SaveAs) {
+    const uri = await SaveAs.pickAsync(name, type);
+    return uri ? new File(uri) : null;
+  }
+  // Expo Go: своего модуля в нём нет, поэтому выбирают папку, а не имя файла
+  let folder: Directory;
+  try {
+    folder = await Directory.pickDirectoryAsync();
+  } catch {
+    return null;
+  }
+  return folder.createFile(name, type);
 }
 
 /**

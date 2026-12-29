@@ -1,5 +1,6 @@
 import { t } from '@chat/shared';
 import { Camera, type CameraView } from 'expo-camera';
+import { Platform } from 'react-native';
 import { createDraft } from './attachment-drafts';
 import { MIN_SECONDS, type Recording, startClock } from './recorder';
 
@@ -30,7 +31,11 @@ export async function askForCamera(): Promise<boolean> {
 export function startCircle(camera: CameraView): Recording {
   const clock = startClock();
   const video = camera
-    .recordAsync({ maxDuration: CIRCLE_MAX_SECONDS })
+    .recordAsync({
+      maxDuration: CIRCLE_MAX_SECONDS,
+      // iPhone иначе запишет HEVC, а его открывают не все браузеры
+      ...(Platform.OS === 'ios' && { codec: 'avc1' }),
+    })
     // Камера сама останавливается на пределе
     .finally(clock.stop);
   // Ошибку покажет finish, а при отмене она никому не нужна

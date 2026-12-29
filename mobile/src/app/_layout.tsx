@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Toast } from '@/components/ui/Toast';
 import { ChatProvider } from '@/stores/ChatProvider';
+import { useAppFont } from '@/hooks/use-app-font';
 import { useSession } from '@/stores/session-store';
 import { useDarkTheme } from '@/stores/settings-store';
 import { useColors } from '@/theme/use-theme';
@@ -10,6 +11,9 @@ export default function RootLayout() {
   const session = useSession();
   const colors = useColors();
   const dark = useDarkTheme();
+  const fontReady = useAppFont();
+
+  if (!fontReady) return null;
 
   const stack = (
     <Stack

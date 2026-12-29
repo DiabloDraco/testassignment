@@ -84,6 +84,6 @@
       ]
     ],
     "scheme": "chat",
-    "platforms": ["android", "web"]
+    "platforms": ["android", "ios", "web"]
   }
 }

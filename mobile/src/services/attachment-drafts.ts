@@ -49,6 +49,9 @@ export async function pickMedia(): Promise<PreparedFiles | null> {
     mediaTypes: ['images', 'videos'],
     allowsMultipleSelection: true,
     selectionLimit: MAX_FILES,
+    // iPhone иначе отдаст HEIC и HEVC, а их открывают не везде
+    preferredAssetRepresentationMode:
+      ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
   });
   return result.canceled ? null : prepare(result.assets.map(describeMedia));
 }
