@@ -8,6 +8,7 @@ import { PeopleList } from '@/components/chats/PeopleList';
 import { FolderTabs } from '@/components/folders/FolderTabs';
 import { IconButton } from '@/components/ui/IconButton';
 import { SearchField } from '@/components/ui/SearchField';
+import { SwipePages } from '@/components/ui/SwipePages';
 import { useBackPress } from '@/hooks/use-back-press';
 import { useChatState } from '@/stores/chat-store';
 import { useT } from '@/stores/settings-store';
@@ -28,6 +29,7 @@ export function ChatsScreen() {
   const folder = useChatState((state) =>
     state.folders.find(({ id }) => id === folderId),
   );
+  const folders = useChatState((state) => state.folders);
   const noDialogs = useChatState((state) =>
     Boolean(state.conversations?.every(({ saved }) => saved)),
   );
@@ -38,6 +40,15 @@ export function ChatsScreen() {
     setSearching(false);
   }, []);
   useBackPress(searching, stopSearch);
+
+  // Страницы идут как вкладки: сначала «Все», за ними папки
+  const pages = [null, ...folders.map(({ id }) => id)];
+  const page = pages.indexOf(folder?.id ?? null);
+  const openPage = (index: number) =>
+    index >= 0 && index < pages.length
+      ? () => setFolderId(pages[index] ?? null)
+      : undefined;
+  const people = <PeopleList query={query.trim()} onPicked={stopSearch} />;
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -59,10 +70,20 @@ export function ChatsScreen() {
       {!searching && (
         <FolderTabs activeId={folder?.id ?? null} onChange={setFolderId} />
       )}
-      {searching || (noDialogs && !folder) ? (
-        <PeopleList query={query.trim()} onPicked={stopSearch} />
+      {searching ? (
+        people
       ) : (
-        <ConversationList folder={folder} />
+        <SwipePages
+          onNext={openPage(page + 1)}
+          onPrevious={openPage(page - 1)}
+          onEdge={() => setMenuOpen(true)}
+        >
+          {noDialogs && !folder ? (
+            people
+          ) : (
+            <ConversationList key={folder?.id} folder={folder} />
+          )}
+        </SwipePages>
       )}
       {menuOpen && <MainMenu onClose={() => setMenuOpen(false)} />}
     </View>

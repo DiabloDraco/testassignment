@@ -1,10 +1,14 @@
 import type { Folder } from '@chat/shared';
+import { type ComponentRef, type ReactNode, useEffect, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useOpenSaved } from '@/hooks/use-open-saved';
 import { useChatState } from '@/stores/chat-store';
 import { useT } from '@/stores/settings-store';
 import { createStyles } from '@/theme/use-theme';
 import { Tab } from '../ui/Tab';
+
+/** Сколько соседней вкладки видно слева от выбранной */
+const PEEK = 60;
 
 interface Props {
   activeId: string | null;
@@ -17,10 +21,30 @@ export function FolderTabs({ activeId, onChange }: Props) {
   const styles = useStyles();
   const folders = useChatState((state) => state.folders);
   const saved = useOpenSaved();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const offsets = useRef(new Map<string, number>());
+
+  // Папку сменили свайпом: её вкладка могла быть за краем экрана
+  useEffect(() => {
+    const x = activeId === null ? 0 : (offsets.current.get(activeId) ?? 0);
+    scroll.current?.scrollTo({ x: Math.max(0, x - PEEK) });
+  }, [activeId]);
+
+  const place = (id: string, tab: ReactNode) => (
+    <View
+      key={id}
+      onLayout={({ nativeEvent }) =>
+        offsets.current.set(id, nativeEvent.layout.x)
+      }
+    >
+      {tab}
+    </View>
+  );
 
   return (
     <View style={styles.tabs}>
       <ScrollView
+        ref={scroll}
         horizontal
         showsHorizontalScrollIndicator={false}
         accessibilityRole="tablist"
@@ -39,14 +63,16 @@ export function FolderTabs({ activeId, onChange }: Props) {
           active={activeId === null}
           onPress={() => onChange(null)}
         />
-        {folders.map((folder) => (
-          <FolderTab
-            key={folder.id}
-            folder={folder}
-            active={folder.id === activeId}
-            onSelect={() => onChange(folder.id)}
-          />
-        ))}
+        {folders.map((folder) =>
+          place(
+            folder.id,
+            <FolderTab
+              folder={folder}
+              active={folder.id === activeId}
+              onSelect={() => onChange(folder.id)}
+            />,
+          ),
+        )}
       </ScrollView>
     </View>
   );

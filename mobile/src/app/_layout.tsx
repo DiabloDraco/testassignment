@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Toast } from '@/components/ui/Toast';
 import { ChatProvider } from '@/stores/ChatProvider';
 import { useAppFont } from '@/hooks/use-app-font';
@@ -38,7 +39,7 @@ export default function RootLayout() {
   );
 
   return (
-    <>
+    <GestureHandlerRootView>
       <StatusBar style={dark ? 'light' : 'dark'} />
       {session ? (
         <ChatProvider key={session.token} session={session}>
@@ -48,6 +49,6 @@ export default function RootLayout() {
         stack
       )}
       <Toast />
-    </>
+    </GestureHandlerRootView>
   );
 }

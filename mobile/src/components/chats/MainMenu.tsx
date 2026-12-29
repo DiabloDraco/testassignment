@@ -9,6 +9,11 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import {
+  Gesture,
+  GestureDetector,
+  GestureHandlerRootView,
+} from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOpenSaved } from '@/hooks/use-open-saved';
 import { useChat } from '@/stores/chat-store';
@@ -48,6 +53,13 @@ export function MainMenu({ onClose }: { onClose: () => void }) {
       useNativeDriver: true,
     }).start(onClose);
 
+  // Закрывается тем же движением, которым открылась, только в другую сторону
+  const swipe = Gesture.Pan()
+    .runOnJS(true)
+    .activeOffsetX(-20)
+    .failOffsetY([-15, 15])
+    .onStart(() => close());
+
   const go = (href: Href) => {
     onClose();
     router.push(href);
@@ -68,89 +80,106 @@ export function MainMenu({ onClose }: { onClose: () => void }) {
       navigationBarTranslucent
       onRequestClose={close}
     >
-      <Animated.View
-        style={[StyleSheet.absoluteFill, styles.shade, { opacity: shown }]}
-      >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('Закрыть')}
-          style={StyleSheet.absoluteFill}
-          onPress={close}
-        />
-      </Animated.View>
-      <Animated.View
-        accessibilityViewIsModal
-        style={[
-          styles.drawer,
-          {
-            width,
-            transform: [
-              {
-                translateX: shown.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [-width, 0],
-                }),
-              },
-            ],
-          },
-        ]}
-      >
-        <ScrollView
-          contentContainerStyle={{
-            flexGrow: 1,
-            paddingTop: insets.top,
-            paddingBottom: insets.bottom + 8,
-          }}
-        >
-          <Pressable
-            accessibilityRole="button"
-            style={styles.profile}
-            onPress={() => go('/settings/profile')}
-          >
-            <Avatar user={me} size={64} />
-            <Label size={18} weight="600" style={styles.name}>
-              {me.displayName}
-            </Label>
-            <Label size={14} style={styles.login}>
-              @{me.username}
-            </Label>
-          </Pressable>
-          <MenuRow
-            icon="bookmark"
-            label={t('Избранное')}
-            disabled={saved.busy}
-            onPress={() => void openSaved()}
-          />
-          <MenuRow
-            icon="people"
-            label={t('Новая группа')}
-            onPress={() => go('/group/new')}
-          />
-          <MenuRow
-            icon="pencil"
-            label={t('Мой профиль')}
-            onPress={() => go('/settings/profile')}
-          />
-          <MenuRow
-            icon="folder"
-            label={t('Папки с диалогами')}
-            onPress={() => go('/settings/folders')}
-          />
-          <MenuRow
-            icon="settings"
-            label={t('Настройки')}
-            onPress={() => go('/settings')}
-          />
-          <MenuRow
-            icon="moon"
-            label={t('Ночной режим')}
-            checked={dark}
-            onPress={() => changeSettings({ theme: dark ? 'light' : 'dark' })}
-          />
-          <View style={styles.gap} />
-          <MenuRow icon="signOut" label={t('Выйти')} danger onPress={signOut} />
-        </ScrollView>
-      </Animated.View>
+      <GestureHandlerRootView>
+        <GestureDetector gesture={swipe}>
+          <View style={StyleSheet.absoluteFill}>
+            <Animated.View
+              style={[
+                StyleSheet.absoluteFill,
+                styles.shade,
+                { opacity: shown },
+              ]}
+            >
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('Закрыть')}
+                style={StyleSheet.absoluteFill}
+                onPress={close}
+              />
+            </Animated.View>
+            <Animated.View
+              accessibilityViewIsModal
+              style={[
+                styles.drawer,
+                {
+                  width,
+                  transform: [
+                    {
+                      translateX: shown.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [-width, 0],
+                      }),
+                    },
+                  ],
+                },
+              ]}
+            >
+              <ScrollView
+                contentContainerStyle={{
+                  flexGrow: 1,
+                  paddingTop: insets.top,
+                  paddingBottom: insets.bottom + 8,
+                }}
+              >
+                <Pressable
+                  accessibilityRole="button"
+                  style={styles.profile}
+                  onPress={() => go('/settings/profile')}
+                >
+                  <Avatar user={me} size={64} />
+                  <Label size={18} weight="600" style={styles.name}>
+                    {me.displayName}
+                  </Label>
+                  <Label size={14} style={styles.login}>
+                    @{me.username}
+                  </Label>
+                </Pressable>
+                <MenuRow
+                  icon="bookmark"
+                  label={t('Избранное')}
+                  disabled={saved.busy}
+                  onPress={() => void openSaved()}
+                />
+                <MenuRow
+                  icon="people"
+                  label={t('Новая группа')}
+                  onPress={() => go('/group/new')}
+                />
+                <MenuRow
+                  icon="pencil"
+                  label={t('Мой профиль')}
+                  onPress={() => go('/settings/profile')}
+                />
+                <MenuRow
+                  icon="folder"
+                  label={t('Папки с диалогами')}
+                  onPress={() => go('/settings/folders')}
+                />
+                <MenuRow
+                  icon="settings"
+                  label={t('Настройки')}
+                  onPress={() => go('/settings')}
+                />
+                <MenuRow
+                  icon="moon"
+                  label={t('Ночной режим')}
+                  checked={dark}
+                  onPress={() =>
+                    changeSettings({ theme: dark ? 'light' : 'dark' })
+                  }
+                />
+                <View style={styles.gap} />
+                <MenuRow
+                  icon="signOut"
+                  label={t('Выйти')}
+                  danger
+                  onPress={signOut}
+                />
+              </ScrollView>
+            </Animated.View>
+          </View>
+        </GestureDetector>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
