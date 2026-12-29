@@ -1,5 +1,6 @@
 import {
   type Attachment,
+  attachmentParts,
   authorName,
   type Conversation,
   formatDay,
@@ -98,7 +99,7 @@ function CircleRow({ attachment, author, day }: RowProps) {
         <span className="round shared-circle">
           {/* Сдвиг по времени: без него Safari не показывает первый кадр */}
           <video
-            src={`${attachmentUrl(attachment)}#t=0.001`}
+            src={`${attachmentUrl(attachmentParts(attachment)[0]!)}#t=0.001`}
             preload="metadata"
             muted
             playsInline

@@ -1,10 +1,10 @@
 import { type Attachment, t } from '@chat/shared';
-import { Directory, File, FileMode, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import { Platform, Share } from 'react-native';
 import SaveAs from '../../modules/save-as';
+import { copyFiles } from '@/utils/copy-file';
 import { attachmentSource } from './attachment-source';
 
-const CHUNK_BYTES = 1024 * 1024;
 const DEFAULT_TYPE = 'application/octet-stream';
 
 /** Имя прислал собеседник: путь из него делать нельзя. */
@@ -62,7 +62,7 @@ export async function saveAttachment(attachment: Attachment): Promise<boolean> {
   if (!target) return false;
   const file = await fetchToCache(attachment);
   try {
-    await write(file, target);
+    await copyFiles([file], target);
   } catch (error) {
     throw new Error(t('Не удалось сохранить файл'), { cause: error });
   }
@@ -90,26 +90,4 @@ async function pickTarget(name: string, type: string): Promise<File | null> {
     return null;
   }
   return folder.createFile(name, type);
-}
-
-/**
- * Пишет в документ, который создало системное окно.
- * По частям: в память видео может не поместиться.
- */
-async function write(from: File, to: File): Promise<void> {
-  const source = from.open(FileMode.ReadOnly);
-  try {
-    const target = to.open(FileMode.Truncate);
-    try {
-      for (let left = from.size; left > 0; left -= CHUNK_BYTES) {
-        await target.writeBytes(
-          await source.readBytes(Math.min(left, CHUNK_BYTES)),
-        );
-      }
-    } finally {
-      target.close();
-    }
-  } finally {
-    source.close();
-  }
 }

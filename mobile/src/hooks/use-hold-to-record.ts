@@ -1,8 +1,15 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import {
+  type RefObject,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from 'react';
 import {
   AppState,
   type GestureResponderEvent,
   type GestureResponderHandlers,
+  type ViewInstance,
 } from 'react-native';
 import type { useRecorder } from './use-recorder';
 
@@ -13,6 +20,8 @@ const LOCK_DISTANCE = 70;
 
 interface Options {
   recorder: ReturnType<typeof useRecorder>;
+  /** Кнопка переворота камеры: её нажимают вторым пальцем */
+  flipButton: RefObject<ViewInstance | null>;
   onStart: () => void;
   /** Нажали и сразу отпустили */
   onTap: () => void;
@@ -26,6 +35,7 @@ interface Options {
  */
 export function useHoldToRecord({
   recorder,
+  flipButton,
   onStart,
   onTap,
   onEarly,
@@ -79,6 +89,21 @@ export function useHoldToRecord({
     else if (origin.current.y - nativeEvent.pageY > LOCK_DISTANCE) lock();
   };
 
+  // Пока палец на кнопке записи, все касания достаются ей. Поэтому сами
+  // смотрим, не попал ли второй палец по кнопке переворота
+  const touch = ({ nativeEvent }: GestureResponderEvent) => {
+    if (!held.current || !started.current) return;
+    const finger = nativeEvent.changedTouches.find(
+      ({ identifier }) => identifier !== origin.current.finger,
+    );
+    if (!finger) return;
+    flipButton.current?.measure((_x, _y, width, height, left, top) => {
+      const x = finger.pageX - left;
+      const y = finger.pageY - top;
+      if (x >= 0 && x <= width && y >= 0 && y <= height) recorder.flip();
+    });
+  };
+
   const release = () => {
     if (!held.current) return;
     letGo();
@@ -116,6 +141,7 @@ export function useHoldToRecord({
     onStartShouldSetResponder: () => true,
     onResponderTerminationRequest: () => false,
     onResponderGrant: press,
+    onResponderStart: touch,
     onResponderMove: move,
     onResponderRelease: release,
     onResponderTerminate: terminate,

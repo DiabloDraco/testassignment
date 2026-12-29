@@ -21,6 +21,21 @@ describe('normalizeInfo', () => {
     expect(normalizeInfo({ ...circle, type: 'audio/mp4' }).kind).toBe('file');
   });
 
+  it('части бывают только у кружка', () => {
+    const parts = [
+      { size: 1, duration: 1 },
+      { size: 2, duration: 1 },
+    ];
+    const video = { name: 'x', type: 'video/mp4', parts };
+    expect(normalizeInfo({ ...video, kind: 'circle' })).toEqual({
+      ...video,
+      kind: 'circle',
+    });
+    expect(normalizeInfo({ ...video, kind: 'video' })).not.toHaveProperty(
+      'parts',
+    );
+  });
+
   it('чистит имя, которое не сохранить в базу', () => {
     const info = { kind: 'file' as const, name: 'а\u0000б\ud800', type: '' };
     expect(normalizeInfo(info).name).toBe('аб');

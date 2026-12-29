@@ -1,13 +1,16 @@
 import { pipeline } from 'node:stream/promises';
 import type { Request, RequestHandler } from 'express';
 import { currentUser } from '../middlewares/require-auth.js';
-import { attachmentSchema } from '../schemas/attachments.schema.js';
+import {
+  attachmentSchema,
+  type AttachmentView,
+} from '../schemas/attachments.schema.js';
 import {
   type AttachmentsService,
   fileTooLarge,
   MAX_ATTACHMENT_BYTES,
 } from '../services/attachments.service.js';
-import { badRequest } from '../utils/http-error.js';
+import { badRequest, notFound } from '../utils/http-error.js';
 import { idParam, parse } from '../utils/validate.js';
 
 export class AttachmentsController {
@@ -29,10 +32,10 @@ export class AttachmentsController {
 
   download: RequestHandler = async (request, response) => {
     const id = idParam(request);
-    const { kind, name, type, size } = await this.attachments.findFor(
-      currentUser(response),
-      id,
-    );
+    const view = await this.attachments.findFor(currentUser(response), id);
+    const { kind, name, type } = view;
+    const { offset, size, tag } = readPart(request, view);
+    const etag = `"${id}${tag}"`;
     response.set({
       'Content-Type': type,
       'X-Content-Type-Options': 'nosniff',
@@ -40,7 +43,7 @@ export class AttachmentsController {
       'Accept-Ranges': 'bytes',
       // Файл не меняется, но право на него браузер каждый раз спрашивает заново
       'Cache-Control': 'private, no-cache',
-      ETag: `"${id}"`,
+      ETag: etag,
     });
     if (kind === 'file' || request.query.download !== undefined) {
       response.set(
@@ -54,7 +57,7 @@ export class AttachmentsController {
     }
 
     // Без отрезков видео нельзя перемотать
-    const range = readRange(request, `"${id}"`, size);
+    const range = readRange(request, etag, size);
     if (range === 'invalid') {
       response.status(416).set('Content-Range', `bytes */${size}`).end();
       return;
@@ -71,13 +74,31 @@ export class AttachmentsController {
       return;
     }
     try {
-      await pipeline(this.attachments.read(id, size, start, end), response);
+      await pipeline(
+        this.attachments.read(id, view.size, offset + start, offset + end),
+        response,
+      );
     } catch (error) {
       // Человек закрыл страницу или перемотал видео: это не ошибка
       const { code } = error as NodeJS.ErrnoException;
       if (code !== 'ERR_STREAM_PREMATURE_CLOSE') throw error;
     }
   };
+}
+
+/** Какое из видео кружка просят. Без номера: весь файл. */
+function readPart(
+  { query }: Request,
+  { size, parts }: AttachmentView,
+): { offset: number; size: number; tag: string } {
+  if (query.part === undefined) return { offset: 0, size, tag: '' };
+  const index = Number(query.part);
+  const part = parts?.[index];
+  if (!parts || !part) throw notFound('Файл не найден');
+  const offset = parts
+    .slice(0, index)
+    .reduce((sum, previous) => sum + previous.size, 0);
+  return { offset, size: part.size, tag: `-${index}` };
 }
 
 /** Какой отрезок просят. null: весь файл. */

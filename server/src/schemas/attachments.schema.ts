@@ -12,6 +12,13 @@ export type AttachmentKind = (typeof ATTACHMENT_KINDS)[number];
 
 const pixels = optional(z.number().int().min(1).max(50_000));
 
+const MAX_PARTS = 100;
+const part = z.object({
+  /** Сколько байт файла занимает */
+  size: z.number().int().min(1),
+  duration: z.number().min(0).max(86_400),
+});
+
 /** Описание файла. Клиент присылает его в заголовке, а в теле идёт сам файл. */
 export const attachmentSchema = z.object({
   kind: z.enum(ATTACHMENT_KINDS),
@@ -24,6 +31,8 @@ export const attachmentSchema = z.object({
   duration: optional(z.number().min(0).max(86_400)),
   /** Громкость голосового по времени, от 0 до 100 */
   waveform: optional(z.array(z.number().int().min(0).max(100)).max(100)),
+  /** Кружок, в котором переворачивали камеру: видео лежат в файле подряд */
+  parts: optional(z.array(part).min(2).max(MAX_PARTS)),
 });
 
 export type AttachmentInfo = z.output<typeof attachmentSchema>;

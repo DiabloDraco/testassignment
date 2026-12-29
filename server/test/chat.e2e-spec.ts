@@ -666,6 +666,33 @@ describe('Чат (e2e)', () => {
       );
     });
 
+    it('отдаёт видео кружка по отдельности', async () => {
+      const parts = [
+        { size: 4, duration: 1 },
+        { size: 6, duration: 2.5 },
+      ];
+      const circle = { kind: 'circle', name: 'Кружок.mp4', type: 'video/mp4' };
+      await upload(ann, { ...circle, parts: [parts[0], parts[0]] }).expect(400);
+
+      const { body } = await upload(ann, { ...circle, parts }).expect(201);
+      const { message } = await attach(await connect(ann), body.id);
+      expect(message.attachment).toMatchObject({ parts, size: 10 });
+
+      const link = message.attachment.url;
+      const second = await file(`${link}?part=1`, bob).expect(200);
+      expect(second.body.toString()).toBe('456789');
+      expect(second.headers['content-length']).toBe('6');
+      const range = await file(`${link}?part=1`, bob)
+        .set('Range', 'bytes=1-2')
+        .expect(206);
+      expect(range.body.toString()).toBe('56');
+      expect(range.headers['content-range']).toBe('bytes 1-2/6');
+      const first = await file(`${link}?part=0`, bob).expect(200);
+      expect(first.body.toString()).toBe('0123');
+      expect(first.headers.etag).not.toBe(second.headers.etag);
+      await file(`${link}?part=2`, bob).expect(404);
+    });
+
     it('опасный тип отдаёт только на скачивание', async () => {
       const page = { kind: 'image', name: 'x.html', type: 'text/html' };
       const { body } = await upload(ann, page).expect(201);

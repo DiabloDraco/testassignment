@@ -93,18 +93,30 @@ export function MessageList({ conversation, thread, onReply }: Props) {
   );
 
   const onScreen = useRef(NOTHING);
+  const focused = useRef(false);
+  const showOnScreen = useCallback((ids: ReadonlySet<string>) => {
+    onScreen.current = ids;
+    if (focused.current) setVisibleMessages(ids);
+  }, []);
   const trackVisible = useCallback(
-    ({ viewableItems }: { viewableItems: ListViewToken[] }) => {
-      onScreen.current = new Set(viewableItems.map(({ key }) => key));
-      setVisibleMessages(onScreen.current);
-    },
-    [],
+    ({ viewableItems }: { viewableItems: ListViewToken[] }) =>
+      showOnScreen(new Set(viewableItems.map(({ key }) => key))),
+    [showOnScreen],
   );
+  // Пока переписка короче экрана, список о новом сообщении не сообщает
+  useEffect(() => {
+    if (atBottom && newestId)
+      showOnScreen(new Set([...onScreen.current, newestId]));
+  }, [atBottom, newestId, showOnScreen]);
   // Поверх открыли профиль: кружкам под ним крутиться незачем
   useFocusEffect(
     useCallback(() => {
+      focused.current = true;
       setVisibleMessages(onScreen.current);
-      return () => setVisibleMessages(NOTHING);
+      return () => {
+        focused.current = false;
+        setVisibleMessages(NOTHING);
+      };
     }, []),
   );
 

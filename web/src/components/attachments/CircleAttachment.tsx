@@ -1,4 +1,4 @@
-import { type Attachment, formatDuration } from '@chat/shared';
+import { type Attachment, attachmentParts, formatDuration } from '@chat/shared';
 import {
   type CSSProperties,
   type ReactNode,
@@ -6,10 +6,17 @@ import {
   useRef,
   useState,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { playAlone } from '../../services/playback';
 import { useT } from '../../stores/settings-store';
 import { attachmentUrl } from '../../utils/attachment-url';
 import { MutedIcon, PlayIcon } from '../ui/icons';
+
+function freeze(video: HTMLVideoElement, canvas: HTMLCanvasElement): void {
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d')?.drawImage(video, 0, 0);
+}
 
 interface Props {
   attachment: Attachment;
@@ -25,7 +32,17 @@ interface Props {
 export function CircleAttachment({ attachment, upload, withSound }: Props) {
   const t = useT();
   const { duration = 0 } = attachment;
-  const url = attachmentUrl(attachment);
+  // Камеру переворачивали: видео несколько, и играют они подряд
+  const parts = attachmentParts(attachment);
+  const [part, setPart] = useState(0);
+  const url = attachmentUrl(parts[part] ?? attachment);
+  const before = parts
+    .slice(0, part)
+    .reduce((sum, { duration = 0 }) => sum + duration, 0);
+  /** Последний кадр: виден, пока загружается следующее видео */
+  const frame = useRef<HTMLCanvasElement>(null);
+  /** Следующее видео включаем сами: нажатия уже не будет */
+  const continued = useRef(false);
   const video = useRef<HTMLVideoElement>(null);
   const [sound, setSound] = useState(Boolean(withSound));
   const [paused, setPaused] = useState(true);
@@ -41,8 +58,14 @@ export function CircleAttachment({ attachment, upload, withSound }: Props) {
     });
     observer.observe(element);
     return () => observer.disconnect();
-    // url: после отправки локальный адрес меняется, и видео надо запустить снова
+    // url: после отправки или на следующей части видео надо запустить снова
   }, [sound, url]);
+
+  useEffect(() => {
+    if (!continued.current) return;
+    continued.current = false;
+    playAlone(video.current!).catch(() => setPaused(true));
+  }, [url]);
 
   // Элемент уходит со страницы, но звук без этого продолжился бы
   useEffect(() => {
@@ -53,17 +76,27 @@ export function CircleAttachment({ attachment, upload, withSound }: Props) {
   const mute = (muted: boolean) => {
     const element = video.current!;
     element.muted = muted;
-    element.loop = muted;
     element.currentTime = 0;
     setTime(0);
+    setPart(0);
     setSound(!muted);
   };
 
   const toggle = () => {
     const element = video.current!;
     if (sound && !element.paused) return element.pause();
-    if (!sound) mute(false);
+    // Сразу: адрес должен смениться до того, как видео запустят
+    if (!sound) flushSync(() => mute(false));
     playAlone(element).catch(() => mute(true));
+  };
+
+  const finish = () => {
+    const last = part === parts.length - 1;
+    if (sound && last) return mute(true);
+    if (parts.length > 1) freeze(video.current!, frame.current!);
+    continued.current = sound;
+    setTime(0);
+    setPart(last ? 0 : part + 1);
   };
 
   // Открыли крупно: это уже было нажатие, второе не нужно
@@ -74,7 +107,8 @@ export function CircleAttachment({ attachment, upload, withSound }: Props) {
     });
   }, [withSound]);
 
-  const played = sound && duration ? Math.min(1, time / duration) : 0;
+  const played =
+    sound && duration ? Math.min(1, (before + time) / duration) : 0;
   const waiting = sound && paused;
   return (
     <div
@@ -89,17 +123,18 @@ export function CircleAttachment({ attachment, upload, withSound }: Props) {
         }
         onClick={toggle}
       >
+        <canvas ref={frame} aria-hidden />
         <video
           ref={video}
           // Сдвиг по времени: без него Safari не показывает первый кадр
           src={`${url}#t=0.001`}
           preload="metadata"
           muted={!withSound}
-          loop={!withSound}
+          loop={!sound && parts.length === 1}
           playsInline
           onPlay={() => setPaused(false)}
           onPause={() => setPaused(true)}
-          onEnded={() => mute(true)}
+          onEnded={finish}
           onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
         />
         {waiting && !upload && (
@@ -110,7 +145,7 @@ export function CircleAttachment({ attachment, upload, withSound }: Props) {
       </button>
       {upload}
       <span className="circle-time">
-        {formatDuration(sound ? time : duration)}
+        {formatDuration(sound ? before + time : duration)}
         {!sound && <MutedIcon />}
       </span>
     </div>

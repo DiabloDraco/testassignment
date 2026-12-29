@@ -25,6 +25,14 @@ export interface AttachmentInfo {
   duration?: number;
   /** Громкость голосового по времени, от 0 до 100 */
   waveform?: number[];
+  /** Кружок, в котором переворачивали камеру: видео лежат в файле подряд */
+  parts?: AttachmentPart[];
+}
+
+export interface AttachmentPart {
+  /** Сколько байт файла занимает */
+  size: number;
+  duration: number;
 }
 
 export interface Attachment extends AttachmentInfo {

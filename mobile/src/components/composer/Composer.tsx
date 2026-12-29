@@ -5,6 +5,7 @@ import {
   TextInput,
   type TextInputInstance,
   View,
+  type ViewInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDraft } from '@/hooks/use-draft';
@@ -66,8 +67,10 @@ export function Composer({
   const recorder = useRecorder(onRecorded, () =>
     setHint({ text: HOLD_HINT[recordKind] }),
   );
+  const flipButton = useRef<ViewInstance>(null);
   const hold = useHoldToRecord({
     recorder,
+    flipButton,
     onStart: () => {
       setHint(null);
       void recorder.start(recordKind);
@@ -113,6 +116,7 @@ export function Composer({
           seconds={seconds ?? 0}
           facing={recorder.facing}
           onReady={cameraReady}
+          flipButton={flipButton}
           onFlip={recorder.flip}
         />
       )}

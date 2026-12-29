@@ -1,5 +1,6 @@
 import {
   type Attachment,
+  attachmentParts,
   authorName,
   type Conversation,
   formatDay,
@@ -84,7 +85,7 @@ function CircleRow({ attachment, author, day }: RowProps) {
       <Line
         icon={
           <View style={styles.circle}>
-            <VideoThumb video={attachment} />
+            <VideoThumb video={attachmentParts(attachment)[0]!} />
             <RoundIcon icon="play" shaded />
           </View>
         }

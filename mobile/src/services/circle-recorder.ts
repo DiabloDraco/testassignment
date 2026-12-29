@@ -1,6 +1,8 @@
-import { t } from '@chat/shared';
+import { type AttachmentDraft, t } from '@chat/shared';
 import { Camera, type CameraView } from 'expo-camera';
+import { File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
+import { copyFiles } from '@/utils/copy-file';
 import { createDraft } from './attachment-drafts';
 import { MIN_SECONDS, type Recording, startClock } from './recorder';
 
@@ -27,12 +29,26 @@ export async function askForCamera(): Promise<boolean> {
   return false;
 }
 
-/** Кружок: видео с передней камеры. В круг его обрезает уже показ. */
-export function startCircle(camera: CameraView): Recording {
+const draftOf = (uri: string, duration: number) =>
+  createDraft(uri, {
+    kind: 'circle',
+    name: `${t('Видеосообщение')}.mp4`,
+    type: 'video/mp4',
+    duration,
+  });
+
+/**
+ * Кружок: видео с камеры. В круг его обрезает уже показ.
+ * @param maxDuration сколько секунд осталось до предела
+ */
+export function startCircle(
+  camera: CameraView,
+  maxDuration = CIRCLE_MAX_SECONDS,
+): Recording {
   const clock = startClock();
   const video = camera
     .recordAsync({
-      maxDuration: CIRCLE_MAX_SECONDS,
+      maxDuration,
       // iPhone иначе запишет HEVC, а его открывают не все браузеры
       ...(Platform.OS === 'ios' && { codec: 'avc1' }),
     })
@@ -40,14 +56,6 @@ export function startCircle(camera: CameraView): Recording {
     .finally(clock.stop);
   // Ошибку покажет finish, а при отмене она никому не нужна
   video.catch(() => undefined);
-
-  const draftOf = (uri: string) =>
-    createDraft(uri, {
-      kind: 'circle',
-      name: `${t('Видеосообщение')}.mp4`,
-      type: 'video/mp4',
-      duration: clock.seconds(),
-    });
 
   const stop = () => {
     clock.stop();
@@ -59,17 +67,49 @@ export function startCircle(camera: CameraView): Recording {
     seconds: clock.seconds,
     cancel: () => {
       stop().then(
-        (result) => result && draftOf(result.uri).release(),
+        (result) => result && draftOf(result.uri, 0).release(),
         () => undefined,
       );
     },
     finish: async () => {
       const result = await stop();
       if (!result) return null;
-      const draft = draftOf(result.uri);
+      const draft = draftOf(result.uri, clock.seconds());
       if (clock.seconds() >= MIN_SECONDS) return draft;
       draft.release();
       return null;
     },
+  };
+}
+
+/**
+ * Собирает кружок, в котором переворачивали камеру. Склеить видео телефон не
+ * умеет, поэтому они лежат в одном файле подряд, а играют их по очереди.
+ */
+export async function joinCircles(
+  drafts: AttachmentDraft[],
+): Promise<AttachmentDraft | null> {
+  const [first] = drafts;
+  if (!first || drafts.length === 1) return first ?? null;
+  const parts = drafts.map(({ file, info }) => ({
+    size: file.size,
+    duration: Math.round((info.duration ?? 0) * 1000) / 1000,
+  }));
+  const joined = new File(Paths.cache, `circle-${Date.now()}.mp4`);
+  joined.create({ overwrite: true });
+  await copyFiles(
+    drafts.map(({ previewUrl }) => new File(previewUrl)),
+    joined,
+  );
+  const whole = draftOf(
+    joined.uri,
+    parts.reduce((sum, { duration }) => sum + duration, 0),
+  );
+  return {
+    ...whole,
+    info: { ...whole.info, parts },
+    // Пока кружок отправляется, показываем первое видео
+    previewUrl: first.previewUrl,
+    release: () => [whole, ...drafts].forEach((draft) => draft.release()),
   };
 }

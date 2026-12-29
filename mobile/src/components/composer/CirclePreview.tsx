@@ -1,12 +1,20 @@
 import { type CameraType, CameraView } from 'expo-camera';
-import { useRef } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { type RefObject, useEffect, useRef } from 'react';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type ViewInstance,
+} from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import {
   CIRCLE_BITS_PER_SECOND,
   CIRCLE_MAX_SECONDS,
 } from '@/services/circle-recorder';
 import { useT } from '@/stores/settings-store';
+import { coverMessages } from '@/stores/visible-messages-store';
 import { circle, rect } from '@/utils/svg-path';
 import { Icon } from '../ui/icons';
 import { ProgressRing } from '../ui/ProgressRing';
@@ -18,14 +26,26 @@ interface Props {
   facing: CameraType;
   /** null, если камера не включилась */
   onReady: (camera: CameraView | null) => void;
+  flipButton: RefObject<ViewInstance | null>;
   onFlip: () => void;
 }
 
 /** Что сейчас снимает камера. Кольцо показывает, сколько времени прошло. */
-export function CirclePreview({ seconds, facing, onReady, onFlip }: Props) {
+export function CirclePreview({
+  seconds,
+  facing,
+  onReady,
+  flipButton,
+  onFlip,
+}: Props) {
   const t = useT();
   const camera = useRef<CameraView>(null);
   const size = Math.min(320, useWindowDimensions().width - 48);
+  useEffect(() => {
+    coverMessages(true);
+    return () => coverMessages(false);
+  }, []);
+
   return (
     <View style={styles.overlay}>
       <View
@@ -34,8 +54,9 @@ export function CirclePreview({ seconds, facing, onReady, onFlip }: Props) {
         style={{ width: size, height: size }}
       >
         <CameraView
-          // Другая камера включается заново и снова сообщает, что готова
-          key={facing}
+          // iPhone сообщает о готовности один раз, поэтому там для другой камеры
+          // нужен новый вид. На Android старый вид, уходя, выключил бы и её
+          key={Platform.OS === 'ios' ? facing : 'camera'}
           ref={camera}
           mode="video"
           facing={facing}
@@ -69,17 +90,16 @@ export function CirclePreview({ seconds, facing, onReady, onFlip }: Props) {
           inset={2}
         />
       </View>
-      {/* Кнопку записи держит другой палец, а второе касание Pressable не видит */}
-      <View
-        accessible
+      {/* Работает, когда запись закреплена. Иначе касание ловит кнопка записи */}
+      <Pressable
+        ref={flipButton}
         accessibilityRole="button"
         accessibilityLabel={t('Перевернуть камеру')}
-        onAccessibilityTap={onFlip}
-        onTouchEnd={onFlip}
+        onPress={onFlip}
         style={styles.flip}
       >
         <Icon name="flipCamera" size={26} color="#ffffff" />
-      </View>
+      </Pressable>
     </View>
   );
 }

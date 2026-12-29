@@ -79,6 +79,10 @@ export class AttachmentsService {
         createWriteStream(path, { flags: 'wx' }),
       );
       if (size === 0) throw badRequest('Файл пустой');
+      const { parts } = info;
+      if (parts && parts.reduce((sum, part) => sum + part.size, 0) !== size) {
+        throw badRequest('Размеры частей не сходятся с файлом');
+      }
       await Attachment.create({
         id,
         ownerId,

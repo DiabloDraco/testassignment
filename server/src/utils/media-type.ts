@@ -20,7 +20,9 @@ export function normalizeInfo(info: AttachmentInfo): AttachmentInfo {
   const name = info.name.replace(/[\p{Cc}\p{Cs}]/gu, '') || 'файл';
   const type = info.type.split(';')[0].trim().toLowerCase();
   if (info.kind !== 'file' && INLINE_TYPES[info.kind].includes(type)) {
-    return { ...info, name, type };
+    const { parts, ...rest } = info;
+    const split = info.kind === 'circle' && parts ? { parts } : {};
+    return { ...rest, ...split, name, type };
   }
   return { kind: 'file', name, type: 'application/octet-stream' };
 }

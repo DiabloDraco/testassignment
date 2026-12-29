@@ -1,9 +1,18 @@
 import { type AttachmentDraft, t } from '@chat/shared';
 import type { CameraType, CameraView } from 'expo-camera';
 import { useEffect, useRef, useState } from 'react';
-import { askForCamera, startCircle } from '@/services/circle-recorder';
+import {
+  askForCamera,
+  CIRCLE_MAX_SECONDS,
+  joinCircles,
+  startCircle,
+} from '@/services/circle-recorder';
 import { silence } from '@/services/playback';
-import type { RecordKind, Recording } from '@/services/recorder';
+import {
+  MIN_SECONDS,
+  type RecordKind,
+  type Recording,
+} from '@/services/recorder';
 import { askForMicrophone, startVoice } from '@/services/voice-recorder';
 import { errorText } from '@/utils/error-text';
 
@@ -20,8 +29,8 @@ export function useRecorder(
   const starting = useRef(false);
   const aborted = useRef(false);
   const onCamera = useRef<((camera: CameraView | null) => void) | null>(null);
-  // Камеру перевернули: файл на этом кончается, и дальше пишется новый кружок.
-  // Готовые ждут здесь и уходят вместе с последним
+  // Камеру перевернули: файл на этом кончается, и дальше пишется новый.
+  // Готовые ждут здесь, а в конце все уходят одним кружком
   const parts = useRef<AttachmentDraft[]>([]);
   const flipping = useRef<Promise<void> | null>(null);
   const stopping = useRef(false);
@@ -31,6 +40,9 @@ export function useRecorder(
   const [cameraOpen, setCameraOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const active = seconds !== null;
+
+  const recorded = () =>
+    parts.current.reduce((sum, { info }) => sum + (info.duration ?? 0), 0);
 
   const dropParts = () =>
     parts.current.splice(0).forEach((draft) => draft.release());
@@ -53,7 +65,9 @@ export function useRecorder(
       // Пока камера переворачивается, записи нет, а время стоит
       () =>
         setSeconds((last) =>
-          last === null ? null : (recording.current?.seconds() ?? last),
+          last === null || !recording.current
+            ? last
+            : recorded() + recording.current.seconds(),
         ),
       TICK_MS,
     );
@@ -69,7 +83,8 @@ export function useRecorder(
 
   const turnCamera = async (current: Recording) => {
     try {
-      const draft = await current.finish();
+      // Перевернули раньше, чем камера начала снимать: терять тут нечего
+      const draft = await current.finish().catch(() => null);
       if (draft) parts.current.push(draft);
       if (!mounted.current || aborted.current) return dropParts();
       if (stopping.current) return;
@@ -78,7 +93,7 @@ export function useRecorder(
       );
       if (!camera || !mounted.current || aborted.current || stopping.current)
         return;
-      recording.current = startCircle(camera);
+      recording.current = startCircle(camera, CIRCLE_MAX_SECONDS - recorded());
     } catch (reason) {
       setError(errorText(reason));
     } finally {
@@ -90,6 +105,9 @@ export function useRecorder(
   const flip = () => {
     const current = recording.current;
     if (!current || !cameraOpen || flipping.current) return;
+    // До предела почти ничего не осталось: второе видео уже не поместится
+    if (recorded() + current.seconds() > CIRCLE_MAX_SECONDS - MIN_SECONDS)
+      return;
     recording.current = null;
     flipping.current = turnCamera(current);
   };
@@ -115,6 +133,7 @@ export function useRecorder(
     aborted.current = false;
     stopping.current = false;
     setError(null);
+    setFacing('front');
     silence();
     try {
       const started = await begin(kind);
@@ -171,12 +190,20 @@ export function useRecorder(
       try {
         await turned;
         // Камеру убираем после: без неё файл не допишется
-        const last = await current?.finish();
-        const drafts = parts.current.splice(0);
-        if (last) drafts.push(last);
-        drafts.forEach(onDone);
-        if (!drafts.length) setError(t('Слишком короткая запись'));
+        const last = await current?.finish().catch((reason: unknown) => {
+          // Отпустили сразу после переворота: вторая камера ничего не успела
+          // снять, но то, что было до неё, терять нельзя
+          if (!parts.current.length) throw reason;
+          return null;
+        });
+        if (last) parts.current.push(last);
+        const draft = await joinCircles(parts.current);
+        // Теперь файлами распоряжается отправка
+        parts.current = [];
+        if (draft) onDone(draft);
+        else setError(t('Слишком короткая запись'));
       } catch {
+        dropParts();
         setError(t('Что-то пошло не так'));
       } finally {
         setCameraOpen(false);
