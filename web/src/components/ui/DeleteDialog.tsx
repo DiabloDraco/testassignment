@@ -1,6 +1,7 @@
-import type { Conversation } from '@chat/shared';
+import { canDeleteForAll, type Conversation, type Message } from '@chat/shared';
 import { type FormEvent, useState } from 'react';
 import { useAction } from '../../hooks/use-action';
+import { useChat } from '../../stores/chat-store';
 import { useT } from '../../stores/settings-store';
 import { Modal } from './Modal';
 
@@ -9,6 +10,8 @@ interface Props {
   /** Чем это кончится. Для «Избранного» есть своё пояснение */
   note?: string;
   conversation: Conversation;
+  /** Нет сообщения: удаляем весь диалог */
+  message?: Message;
   onDelete: (forEveryone: boolean) => Promise<void>;
   onClose: () => void;
 }
@@ -17,11 +20,16 @@ interface Props {
 export function DeleteDialog({
   title,
   note,
-  conversation: { saved, peer },
+  conversation,
+  message,
   onDelete,
   onClose,
 }: Props) {
   const t = useT();
+  const { me } = useChat();
+  const { saved, peer, group } = conversation;
+  const canAsk =
+    !saved && (!message || canDeleteForAll(conversation, message, me.id));
   const [forEveryone, setForEveryone] = useState(false);
   const { busy, error, run } = useAction();
   const text = note ?? (saved ? t('Вернуть его будет нельзя.') : null);
@@ -37,7 +45,7 @@ export function DeleteDialog({
       <form onSubmit={(event) => void submit(event)}>
         <h2>{title}</h2>
         {text && <p>{text}</p>}
-        {!saved && (
+        {canAsk && (
           <label className="confirm-check">
             <input
               type="checkbox"
@@ -45,9 +53,11 @@ export function DeleteDialog({
               onChange={(event) => setForEveryone(event.target.checked)}
             />
             <span>
-              {t('Удалить также у собеседника ({name})', {
-                name: peer.displayName,
-              })}
+              {group
+                ? t('Удалить у всех')
+                : t('Удалить также у собеседника ({name})', {
+                    name: peer.displayName,
+                  })}
             </span>
           </label>
         )}

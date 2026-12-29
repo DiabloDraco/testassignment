@@ -3,6 +3,7 @@ import { useConversationMenu } from '../../hooks/use-conversation-menu';
 import { useChat, useChatState } from '../../stores/chat-store';
 import { useT } from '../../stores/settings-store';
 import { FolderPicker } from '../folders/FolderPicker';
+import { LeaveGroupDialog } from '../groups/LeaveGroupDialog';
 import { ContextMenu } from '../ui/ContextMenu';
 import { DeleteDialog } from '../ui/DeleteDialog';
 import { FolderIcon } from '../ui/icons';
@@ -62,6 +63,12 @@ export function ConversationList({ activeId, folder }: Props) {
         )}
         {dialog?.kind === 'folders' && (
           <FolderPicker
+            conversation={dialog.conversation}
+            onClose={closeDialog}
+          />
+        )}
+        {dialog?.kind === 'leave' && (
+          <LeaveGroupDialog
             conversation={dialog.conversation}
             onClose={closeDialog}
           />

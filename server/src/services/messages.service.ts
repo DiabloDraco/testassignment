@@ -1,5 +1,5 @@
 import { Op, type Sequelize, type Transaction } from 'sequelize';
-import { Message, Participant, User } from '../models/index.js';
+import { Conversation, Message, Participant, User } from '../models/index.js';
 import type { AttachmentKind } from '../schemas/attachments.schema.js';
 import type { HistoryDto } from '../schemas/conversations.schema.js';
 import {
@@ -8,12 +8,12 @@ import {
   MAX_MESSAGE_LENGTH,
   type SendMessageDto,
 } from '../schemas/messages.schema.js';
-import { badRequest, notFound } from '../utils/http-error.js';
+import { badRequest, forbidden, notFound } from '../utils/http-error.js';
 import {
   type MessageView,
-  quoteFor,
   toMessage,
   visibleTo,
+  withDetails,
 } from '../utils/message-view.js';
 import type { AttachmentsService } from './attachments.service.js';
 import type { ConversationsService } from './conversations.service.js';
@@ -59,7 +59,7 @@ export class MessagesService {
         }),
         ...visibleTo(userId),
       },
-      include: quoteFor(userId),
+      include: withDetails(userId),
       order: [['id', 'DESC']],
       limit: limit + 1,
     });
@@ -136,7 +136,7 @@ export class MessagesService {
 
   /**
    * Удаляет у себя или у всех. Как в Telegram, у всех можно удалить
-   * и сообщение собеседника.
+   * и сообщение собеседника, а в группе чужое удаляет только её создатель.
    * @returns у кого сообщение должно исчезнуть с экрана
    */
   async deleteMessage(
@@ -152,6 +152,9 @@ export class MessagesService {
           transaction.LOCK.UPDATE,
         );
         const { attachment, conversationId } = message;
+        if (forEveryone && message.senderId !== userId) {
+          await assertMayErase(transaction, userId, conversationId);
+        }
         const hiddenFor = [...message.hiddenFor, userId];
         let fileId: string | null = null;
         // Если каждый удалил у себя, хранить сообщение больше не для кого
@@ -182,7 +185,7 @@ export class MessagesService {
     lock: Transaction['LOCK']['SHARE' | 'UPDATE'],
   ): Promise<{ message: Message; participants: string[] }> {
     const message = await Message.findOne({
-      where: { id: String(messageId), ...visibleTo(userId) },
+      where: { id: String(messageId), event: null, ...visibleTo(userId) },
       lock,
       transaction,
     });
@@ -219,7 +222,12 @@ export class MessagesService {
       replyToId &&
       (await Message.findOne({
         attributes: ['id'],
-        where: { id: replyToId, conversationId, ...visibleTo(senderId) },
+        where: {
+          id: replyToId,
+          conversationId,
+          event: null,
+          ...visibleTo(senderId),
+        },
         lock: transaction.LOCK.KEY_SHARE,
         transaction,
       }));
@@ -230,10 +238,24 @@ export class MessagesService {
     );
     const message = await Message.findOne({
       where: { senderId, clientId },
-      include: quoteFor(senderId),
+      include: withDetails(senderId),
       rejectOnEmpty: true,
       transaction,
     });
     return { message: toMessage(message), created: Boolean(inserted.id) };
+  }
+}
+
+async function assertMayErase(
+  transaction: Transaction,
+  userId: string,
+  conversationId: string,
+): Promise<void> {
+  const { directKey, ownerId } = await Conversation.findByPk(conversationId, {
+    rejectOnEmpty: true,
+    transaction,
+  });
+  if (directKey === null && ownerId !== userId) {
+    throw forbidden('Чужое сообщение может удалить только создатель группы');
   }
 }

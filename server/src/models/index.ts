@@ -31,7 +31,7 @@ export function initModels(sequelize: Sequelize, cipher: Cipher): void {
   initUser(sequelize);
   initSession(sequelize);
   initAvatar(sequelize);
-  initConversation(sequelize);
+  initConversation(sequelize, cipher);
   initParticipant(sequelize);
   initMessage(sequelize, cipher);
   initFolder(sequelize);
@@ -47,6 +47,15 @@ export function initModels(sequelize: Sequelize, cipher: Cipher): void {
   Avatar.belongsTo(User, { ...owned, foreignKey: 'userId' });
   Attachment.belongsTo(User, { ...owned, foreignKey: 'ownerId' });
 
+  // Фото есть и у людей, и у групп
+  Avatar.belongsTo(Conversation, { ...owned, foreignKey: 'conversationId' });
+  // Группа переживёт своего создателя
+  Conversation.belongsTo(User, {
+    foreignKey: 'ownerId',
+    onDelete: 'SET NULL',
+    onUpdate: 'NO ACTION',
+  });
+
   Participant.belongsTo(User, { ...owned, as: 'user', foreignKey: 'userId' });
   Participant.belongsTo(Conversation, {
     ...owned,
@@ -54,7 +63,7 @@ export function initModels(sequelize: Sequelize, cipher: Cipher): void {
   });
 
   Message.belongsTo(Conversation, { ...owned, foreignKey: 'conversationId' });
-  Message.belongsTo(User, { ...owned, foreignKey: 'senderId' });
+  Message.belongsTo(User, { ...owned, as: 'sender', foreignKey: 'senderId' });
   // Ответ остаётся и без исходного сообщения, просто теряет цитату
   Message.belongsTo(Message, {
     as: 'replyTo',

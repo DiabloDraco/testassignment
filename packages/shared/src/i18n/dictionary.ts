@@ -131,6 +131,83 @@ export const dictionary = {
   'Удалить папку': ['Jildni o‘chirish', 'Delete folder'],
   'Диалоги останутся': ['Suhbatlar qoladi', 'Chats will stay'],
 
+  // Группы
+  Группа: ['Guruh', 'Group'],
+  'Новая группа': ['Yangi guruh', 'New Group'],
+  'Название группы': ['Guruh nomi', 'Group name'],
+  'Создать группу': ['Guruh yaratish', 'Create group'],
+  Участники: ['A’zolar', 'Members'],
+  'Выбрано: {count}': ['Tanlandi: {count}', 'Selected: {count}'],
+  'Добавить участников': ['A’zo qo‘shish', 'Add members'],
+  Добавить: ['Qo‘shish', 'Add'],
+  'Все, кого нашли, уже в группе': [
+    'Topilganlarning hammasi guruhda bor',
+    'Everyone found is already in the group',
+  ],
+  'Изменить группу': ['Guruhni tahrirlash', 'Edit group'],
+  создатель: ['asoschi', 'owner'],
+  'участников: {count}': ['a’zolar: {count}', 'members: {count}'],
+  'в сети: {count}': ['onlayn: {count}', 'online: {count}'],
+  '{name} печатает…': ['{name} yozmoqda…', '{name} is typing…'],
+  'печатают: {count}': ['yozmoqda: {count}', 'typing: {count}'],
+  Исключить: ['Chiqarish', 'Remove'],
+  'Исключить из группы: {name}': [
+    'Guruhdan chiqarish: {name}',
+    'Remove from group: {name}',
+  ],
+  'Исключить участника?': ['A’zo chiqarilsinmi?', 'Remove member?'],
+  '{name} больше не увидит эту группу и переписку в ней.': [
+    '{name} bu guruhni va undagi yozishmani boshqa ko‘rmaydi.',
+    '{name} will no longer see this group or its messages.',
+  ],
+  'Выйти из группы': ['Guruhdan chiqish', 'Leave group'],
+  'Выйти из группы?': ['Guruhdan chiqasizmi?', 'Leave group?'],
+  'Группа исчезнет из вашего списка. Вернуться можно, только если вас снова добавят.':
+    [
+      'Guruh ro‘yxatingizdan yo‘qoladi. Faqat sizni yana qo‘shishsa, qaytishingiz mumkin.',
+      'The group will disappear from your list. You can come back only if someone adds you again.',
+    ],
+  'Управлять группой станет другой участник.': [
+    'Guruhni boshqa a’zo boshqaradi.',
+    'Another member will become the owner.',
+  ],
+  'Удалить группу': ['Guruhni o‘chirish', 'Delete group'],
+  'Удалить группу?': ['Guruh o‘chirilsinmi?', 'Delete group?'],
+  'Группа и вся переписка исчезнут у всех участников, вернуть их будет нельзя.':
+    [
+      'Guruh va butun yozishma barcha a’zolarda o‘chadi, ularni qaytarib bo‘lmaydi.',
+      'The group and all its messages will be gone for everyone. This cannot be undone.',
+    ],
+  'Удалить у всех': ['Hammada o‘chirish', 'Delete for everyone'],
+  '{name} создал(а) группу «{title}»': [
+    '{name} “{title}” guruhini yaratdi',
+    '{name} created the group “{title}”',
+  ],
+  '{name} изменил(а) название группы на «{title}»': [
+    '{name} guruh nomini “{title}” ga o‘zgartirdi',
+    '{name} renamed the group to “{title}”',
+  ],
+  '{name} обновил(а) фото группы': [
+    '{name} guruh rasmini yangiladi',
+    '{name} updated the group photo',
+  ],
+  '{name} удалил(а) фото группы': [
+    '{name} guruh rasmini o‘chirdi',
+    '{name} removed the group photo',
+  ],
+  '{name} добавил(а): {names}': [
+    '{name} qo‘shdi: {names}',
+    '{name} added {names}',
+  ],
+  '{name} исключил(а): {names}': [
+    '{name} chiqardi: {names}',
+    '{name} removed {names}',
+  ],
+  '{name} покинул(а) группу': [
+    '{name} guruhdan chiqdi',
+    '{name} left the group',
+  ],
+
   // Настройки
   'Имя и фото': ['Ism va rasm', 'Name and Photo'],
   Оформление: ['Ko‘rinish', 'Appearance'],
@@ -511,6 +588,30 @@ export const dictionary = {
   'Название папки: от 1 до 24 символов': [
     'Jild nomi: 1 tadan 24 tagacha belgi',
     'Folder name: 1 to 24 characters',
+  ],
+  'Введите название группы': ['Guruh nomini kiriting', 'Enter a group name'],
+  'Название группы: от 1 до 64 символов': [
+    'Guruh nomi: 1 tadan 64 tagacha belgi',
+    'Group name: 1 to 64 characters',
+  ],
+  'Выберите участников': ['A’zolarni tanlang', 'Choose members'],
+  'В группе может быть не больше 200 участников': [
+    'Guruhda 200 tadan ortiq a’zo bo‘lmasligi kerak',
+    'A group can have up to 200 members',
+  ],
+  'Группа не найдена': ['Guruh topilmadi', 'Group not found'],
+  'Участник не найден': ['A’zo topilmadi', 'Member not found'],
+  'Это может сделать только создатель группы': [
+    'Buni faqat guruh asoschisi qila oladi',
+    'Only the group owner can do this',
+  ],
+  'Чужое сообщение может удалить только создатель группы': [
+    'Boshqaning xabarini faqat guruh asoschisi o‘chira oladi',
+    'Only the group owner can delete other people’s messages',
+  ],
+  'Из группы можно только выйти': [
+    'Guruhdan faqat chiqish mumkin',
+    'You can only leave a group',
   ],
   'Файл пустой': ['Fayl bo‘sh', 'The file is empty'],
   'Файл не найден': ['Fayl topilmadi', 'File not found'],

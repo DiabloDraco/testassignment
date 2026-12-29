@@ -7,6 +7,7 @@ import { openDatabase } from './config/database.js';
 import { AuthController } from './controllers/auth.controller.js';
 import { UsersController } from './controllers/users.controller.js';
 import { ConversationsController } from './controllers/conversations.controller.js';
+import { GroupsController } from './controllers/groups.controller.js';
 import { FoldersController } from './controllers/folders.controller.js';
 import { AttachmentsController } from './controllers/attachments.controller.js';
 import { errorHandler, unknownRoute } from './middlewares/error-handler.js';
@@ -18,6 +19,7 @@ import { AuthService } from './services/auth.service.js';
 import { ConversationsService } from './services/conversations.service.js';
 import { encryptExisting } from './services/encrypt-existing.js';
 import { FoldersService } from './services/folders.service.js';
+import { GroupsService } from './services/groups.service.js';
 import { MailService } from './services/mail.service.js';
 import { MessagesService } from './services/messages.service.js';
 import { PresenceService } from './services/presence.service.js';
@@ -53,6 +55,7 @@ export async function createChatServer(
   const folders = new FoldersService(db);
   const attachments = new AttachmentsService(db, config.uploadsDir, cipher);
   const conversations = new ConversationsService(db, users, attachments);
+  const groups = new GroupsService(db, conversations, attachments);
   const messages = new MessagesService(db, conversations, attachments);
   const auth = new AuthService(users, sessions);
   const limiter = new CodeLimiter(db, config.codes);
@@ -70,6 +73,7 @@ export async function createChatServer(
     auth: new AuthController(auth, registration),
     users: new UsersController(users),
     conversations: new ConversationsController(conversations, messages),
+    groups: new GroupsController(groups),
     folders: new FoldersController(folders),
     attachments: new AttachmentsController(attachments),
   };
@@ -83,6 +87,7 @@ export async function createChatServer(
   const http = createServer(app);
   const sockets = new ChatSockets(http, config.corsOrigins, {
     conversations,
+    groups,
     messages,
     users,
     folders,

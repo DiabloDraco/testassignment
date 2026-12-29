@@ -1,3 +1,5 @@
+import { badRequest } from './http-error.js';
+
 export const MAX_AVATAR_BYTES = 512 * 1024;
 export const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
@@ -19,4 +21,11 @@ export function detectImageType(data: Buffer): string | null {
     return 'image/webp';
   }
   return null;
+}
+
+/** Проверяет присланное фото. */
+export function readImage(data: unknown): { type: string; data: Buffer } {
+  const type = Buffer.isBuffer(data) ? detectImageType(data) : null;
+  if (!type) throw badRequest('Нужна картинка JPEG, PNG или WebP');
+  return { type, data: data as Buffer };
 }

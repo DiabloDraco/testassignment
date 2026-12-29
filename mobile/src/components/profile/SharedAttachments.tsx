@@ -1,4 +1,4 @@
-import type { AttachmentGroup } from '@chat/shared';
+import type { AttachmentGroup, Conversation } from '@chat/shared';
 import type { ReactElement } from 'react';
 import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,23 +14,17 @@ const COLUMNS = 3;
 const GAP = 2;
 
 interface Props {
-  conversationId: string;
+  conversation: Conversation;
   group: AttachmentGroup;
-  peerName: string;
   /** Карточка собеседника: прокручивается вместе со списком */
   header: ReactElement;
 }
 
 /** Одна вкладка профиля: плитка с фото и видео или список остального. */
-export function SharedAttachments({
-  conversationId,
-  group,
-  peerName,
-  header,
-}: Props) {
+export function SharedAttachments({ conversation, group, header }: Props) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const shared = useSharedAttachments(conversationId, group);
+  const shared = useSharedAttachments(conversation.id, group);
   const { items, hasMore, loading, error, loadMore } = shared;
   const media = group === 'media';
   const tile = (width - GAP * (COLUMNS - 1)) / COLUMNS;
@@ -56,7 +50,7 @@ export function SharedAttachments({
             tile={tile}
           />
         ) : (
-          <SharedRow message={item} peerName={peerName} />
+          <SharedRow message={item} conversation={conversation} />
         )
       }
     />

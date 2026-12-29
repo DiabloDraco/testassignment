@@ -1,8 +1,9 @@
 import {
   chatName,
   type Conversation,
+  conversationPreview,
   formatListTime,
-  messagePreview,
+  typingText,
 } from '@chat/shared';
 import { useRouter } from 'expo-router';
 import type { GestureResponderEvent } from 'react-native';
@@ -22,21 +23,19 @@ export function ConversationRow({ conversation, onMenu }: Props) {
   const router = useRouter();
   const { me } = useChat();
   const { id, lastMessage, unreadCount } = conversation;
-  const typing = useChatState((state) => Boolean(state.typing[id]));
-
-  const preview = () => {
-    if (!lastMessage) return t('Сообщений пока нет');
-    const text = messagePreview(lastMessage).replace(/\s+/g, ' ');
-    return lastMessage.senderId === me.id ? t('Вы: {text}', { text }) : text;
-  };
+  const typing = useChatState((state) => state.typing[id]);
 
   return (
     <Row
       avatar={<ConversationAvatar conversation={conversation} showOnline />}
       title={chatName(conversation)}
       time={lastMessage ? formatListTime(lastMessage.createdAt) : undefined}
-      text={typing ? t('печатает…') : preview()}
-      accent={typing}
+      text={
+        typing
+          ? typingText(conversation, typing)
+          : conversationPreview(conversation, me).replace(/\s+/g, ' ')
+      }
+      accent={Boolean(typing)}
       badge={
         <Badge
           count={unreadCount}

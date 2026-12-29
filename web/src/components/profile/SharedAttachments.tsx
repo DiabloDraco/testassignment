@@ -1,20 +1,19 @@
-import type { AttachmentGroup } from '@chat/shared';
+import type { AttachmentGroup, Conversation } from '@chat/shared';
 import { useSharedAttachments } from '../../hooks/use-shared-attachments';
 import { useT } from '../../stores/settings-store';
 import { MediaAttachment } from '../attachments/MediaAttachment';
 import { SharedRow } from './SharedRow';
 
 interface Props {
-  conversationId: string;
+  conversation: Conversation;
   group: AttachmentGroup;
-  peerName: string;
 }
 
 /** Одна вкладка профиля: плитка с фото и видео или список остального. */
-export function SharedAttachments({ conversationId, group, peerName }: Props) {
+export function SharedAttachments({ conversation, group }: Props) {
   const t = useT();
   const { items, hasMore, loading, error, loadMore } = useSharedAttachments(
-    conversationId,
+    conversation.id,
     group,
   );
   const empty = {
@@ -38,7 +37,11 @@ export function SharedAttachments({ conversationId, group, peerName }: Props) {
         </div>
       ) : (
         items.map((message) => (
-          <SharedRow key={message.id} message={message} peerName={peerName} />
+          <SharedRow
+            key={message.id}
+            message={message}
+            conversation={conversation}
+          />
         ))
       )}
       {error ? (

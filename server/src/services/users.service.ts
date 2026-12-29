@@ -1,8 +1,8 @@
 import { EventEmitter } from 'node:events';
 import { Op, type Sequelize, UniqueConstraintError } from 'sequelize';
 import { Avatar, User } from '../models/index.js';
-import { badRequest, conflict, unauthorized } from '../utils/http-error.js';
-import { detectImageType } from '../utils/image-type.js';
+import { conflict, unauthorized } from '../utils/http-error.js';
+import { readImage } from '../utils/image-type.js';
 import type { PresenceService } from './presence.service.js';
 
 export interface PublicUser {
@@ -14,6 +14,9 @@ export interface PublicUser {
   online: boolean;
   lastSeenAt: string | null;
 }
+
+export const avatarUrl = (avatarId: string | null) =>
+  avatarId && `/api/avatars/${avatarId}`;
 
 const usernameTaken = () => conflict('Этот логин уже занят');
 const emailTaken = () => conflict('На этот email уже есть аккаунт');
@@ -77,9 +80,7 @@ export class UsersService {
   }
 
   async setAvatar(id: string, data: unknown): Promise<PublicUser> {
-    const type = Buffer.isBuffer(data) ? detectImageType(data) : null;
-    if (!type) throw badRequest('Нужна картинка JPEG, PNG или WebP');
-    await this.replaceAvatar(id, { type, data: data as Buffer });
+    await this.replaceAvatar(id, readImage(data));
     return this.announce(id);
   }
 
@@ -108,7 +109,7 @@ export class UsersService {
       id: user.id,
       username: user.username,
       displayName: user.displayName,
-      avatarUrl: user.avatarId && `/api/avatars/${user.avatarId}`,
+      avatarUrl: avatarUrl(user.avatarId),
       online: this.presence.isOnline(user.id),
       lastSeenAt: user.lastSeenAt?.toISOString() ?? null,
     };

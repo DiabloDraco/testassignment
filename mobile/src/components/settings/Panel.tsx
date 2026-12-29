@@ -14,11 +14,15 @@ import { ScreenHeader } from '../ui/ScreenHeader';
 export function Panel({
   title,
   children,
+  footer,
 }: {
   title: string;
   children: ReactNode;
+  /** Не прокручивается: кнопка под длинным списком */
+  footer?: ReactNode;
 }) {
   const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView
@@ -28,10 +32,17 @@ export function Panel({
       <ScreenHeader title={title} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        contentContainerStyle={{
+          paddingBottom: footer ? 0 : insets.bottom + 24,
+        }}
       >
         {children}
       </ScrollView>
+      {footer && (
+        <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+          {footer}
+        </View>
+      )}
     </KeyboardAvoidingView>
   );
 }
@@ -94,4 +105,10 @@ const useStyles = createStyles((colors) => ({
   },
   title: { paddingHorizontal: 20, paddingVertical: 8 },
   inset: { paddingHorizontal: 20 },
+  footer: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.line,
+  },
 }));

@@ -1,7 +1,9 @@
 import {
   formatTime,
+  nameColor,
   type PendingMessage,
   type ThreadMessage,
+  type User,
 } from '@chat/shared';
 import { memo, useRef } from 'react';
 import {
@@ -14,6 +16,7 @@ import { useSettings, useT } from '@/stores/settings-store';
 import { createStyles, useColors } from '@/theme/use-theme';
 import { menuPoint, type Point } from '@/utils/menu-point';
 import { AttachmentContent } from '../attachments/AttachmentContent';
+import { Avatar } from '../ui/Avatar';
 import { Label } from '../ui/Label';
 import { BubbleTail } from './BubbleTail';
 import { Pill } from './Pill';
@@ -28,7 +31,12 @@ interface Props {
   read: boolean;
   /** К этому сообщению только что перешли по цитате */
   highlighted: boolean;
-  peerName: string;
+  /** Чьё сообщение процитировано */
+  quoteAuthor?: string;
+  /** Чужое сообщение в группе: показываем, кто его написал */
+  showAuthor: boolean;
+  /** Автор, если он ещё в группе */
+  member?: User;
   /** Нажали на цитату: id исходного сообщения */
   onQuote: (id: number) => void;
   onRetry: (message: PendingMessage) => void;
@@ -44,7 +52,9 @@ export const MessageBubble = memo(function MessageBubble({
   last,
   read,
   highlighted,
-  peerName,
+  quoteAuthor = '',
+  showAuthor,
+  member,
   onQuote,
   onRetry,
   onCancel,
@@ -59,10 +69,17 @@ export const MessageBubble = memo(function MessageBubble({
 
   const circle = attachment?.kind === 'circle';
   const visual = attachment?.kind === 'image' || attachment?.kind === 'video';
-  // Подпись или цитата есть: фото лежит внутри обычного пузыря
-  const framed = Boolean(text || forwardedFrom || replyTo);
+  const named = showAuthor && first && !circle;
+  // Подпись, имя или цитата есть: фото лежит внутри обычного пузыря
+  const framed = Boolean(text || named || forwardedFrom || replyTo);
   const bare = circle || (visual && !framed);
-  const metaColor = bare ? '#ffffff' : mine ? colors.mineMeta : colors.hint;
+  // Под фото нет текста: время лежит прямо на снимке
+  const overMedia = circle || (visual && !text);
+  const metaColor = overMedia
+    ? '#ffffff'
+    : mine
+      ? colors.mineMeta
+      : colors.hint;
   // У кружка пузыря нет, поэтому подпись и цитата получают свой фон
   const circlePart = circle && [
     styles.circlePart,
@@ -70,6 +87,7 @@ export const MessageBubble = memo(function MessageBubble({
   ];
   // Фото над подписью повторяет верхние углы пузыря
   const mediaCorners = visual &&
+    !named &&
     !forwardedFrom &&
     !replyTo && {
       overflow: 'hidden' as const,
@@ -89,9 +107,15 @@ export const MessageBubble = memo(function MessageBubble({
         styles.row,
         { alignItems: mine ? 'flex-end' : 'flex-start' },
         first && styles.rowFirst,
+        showAuthor && styles.rowAuthor,
         highlighted && styles.highlighted,
       ]}
     >
+      {showAuthor && last && (
+        <View style={styles.avatar}>
+          <Avatar user={member ?? formerMember(message)} size={34} />
+        </View>
+      )}
       <Pressable
         onPress={openMenu}
         onLongPress={openMenu}
@@ -107,6 +131,17 @@ export const MessageBubble = memo(function MessageBubble({
           message.id === null && styles.pending,
         ]}
       >
+        {named && (
+          <Label
+            size={14}
+            weight="600"
+            numberOfLines={1}
+            color={nameColor(message.senderId)}
+            style={[styles.part, visual && styles.visualPart]}
+          >
+            {member?.displayName ?? message.senderName}
+          </Label>
+        )}
         {forwardedFrom && (
           <Label
             size={14}
@@ -130,7 +165,7 @@ export const MessageBubble = memo(function MessageBubble({
           >
             <Quote
               quote={replyTo}
-              peerName={peerName}
+              author={quoteAuthor}
               color={mine ? colors.mineMeta : colors.accent}
             />
           </Pressable>
@@ -164,7 +199,7 @@ export const MessageBubble = memo(function MessageBubble({
           style={[
             styles.meta,
             visual && framed && styles.metaVisual,
-            bare && styles.metaBare,
+            overMedia && styles.metaBare,
             circle && styles.metaCircle,
           ]}
         >
@@ -189,9 +224,22 @@ export const MessageBubble = memo(function MessageBubble({
   );
 });
 
+/** Кто вышел из группы, остаётся в переписке с именем, но без фото. */
+const formerMember = ({ senderId, senderName }: ThreadMessage): User => ({
+  id: senderId,
+  username: '',
+  displayName: senderName,
+  avatarUrl: null,
+  online: false,
+  lastSeenAt: null,
+});
+
 const useStyles = createStyles((colors) => ({
   row: { paddingTop: 2, paddingHorizontal: 14 },
   rowFirst: { paddingTop: 8 },
+  // Слева место под фото автора
+  rowAuthor: { paddingLeft: 54 },
+  avatar: { position: 'absolute', left: 9, bottom: 0 },
   highlighted: { backgroundColor: '#3390ec40' },
   bubble: {
     maxWidth: '82%',

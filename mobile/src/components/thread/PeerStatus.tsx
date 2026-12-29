@@ -1,4 +1,8 @@
-import { type Conversation, formatPresence } from '@chat/shared';
+import {
+  type Conversation,
+  conversationStatus,
+  typingText,
+} from '@chat/shared';
 import { useChatState } from '@/stores/chat-store';
 import { useT } from '@/stores/settings-store';
 import { useColors } from '@/theme/use-theme';
@@ -9,7 +13,7 @@ export function PeerStatus({ conversation }: { conversation: Conversation }) {
   const colors = useColors();
   const { id, saved, peer } = conversation;
   const connected = useChatState((state) => state.connected);
-  const typing = useChatState((state) => Boolean(state.typing[id]));
+  const typing = useChatState((state) => state.typing[id]);
   if (saved && connected) return null;
 
   const accent = connected && (typing || peer.online);
@@ -22,8 +26,8 @@ export function PeerStatus({ conversation }: { conversation: Conversation }) {
       {!connected
         ? t('ждём соединения…')
         : typing
-          ? t('печатает…')
-          : formatPresence(peer)}
+          ? typingText(conversation, typing)
+          : conversationStatus(conversation)}
     </Label>
   );
 }

@@ -1,4 +1,4 @@
-import type { Message } from '@chat/shared';
+import { membersText, type Message } from '@chat/shared';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -105,7 +105,11 @@ export function ForwardDialog({ message, onDone, onClose }: Props) {
               key={conversation.id}
               avatar={<ConversationAvatar conversation={conversation} />}
               title={conversation.peer.displayName}
-              text={`@${conversation.peer.username}`}
+              text={
+                conversation.group
+                  ? membersText(conversation.group)
+                  : `@${conversation.peer.username}`
+              }
               disabled={busy}
               onPress={() =>
                 void forward(

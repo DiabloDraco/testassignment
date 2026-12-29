@@ -16,16 +16,18 @@ import {
   MenuIcon,
   MoonIcon,
   PencilIcon,
+  PeopleIcon,
   SettingsIcon,
   SignOutIcon,
 } from '../ui/icons';
 
 interface Props {
   onOpen: (section: SettingsSection) => void;
+  onNewGroup: () => void;
 }
 
 /** На узком экране вместо полосы с иконками: кнопка и панель, которая выезжает слева. */
-export function MainMenu({ onOpen }: Props) {
+export function MainMenu({ onOpen, onNewGroup }: Props) {
   const t = useT();
   const { me } = useChat();
   const saved = useOpenSaved();
@@ -73,6 +75,14 @@ export function MainMenu({ onOpen }: Props) {
               label={t('Избранное')}
               disabled={saved.busy}
               onClick={() => void openSaved()}
+            />
+            <MenuButton
+              icon={<PeopleIcon />}
+              label={t('Новая группа')}
+              onClick={() => {
+                drawer.current?.close();
+                onNewGroup();
+              }}
             />
             <MenuButton
               icon={<PencilIcon />}

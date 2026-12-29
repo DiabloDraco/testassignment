@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import { io, type Socket } from 'socket.io-client';
 import request from 'supertest';
 import { readConfig } from '../src/config/config.js';
+import { upgradeTables } from '../src/config/upgrade.js';
 import { unavailable } from '../src/utils/http-error.js';
 import { type ChatServer, createChatServer } from '../src/server.js';
 import { encryptExisting } from '../src/services/encrypt-existing.js';
@@ -1257,6 +1258,7 @@ describe('Чат (e2e)', () => {
       const quote = {
         id: message.id,
         senderId: ann.user.id,
+        senderName: 'ann',
         text: 'во сколько встреча?',
         attachment: null,
       };
@@ -1300,6 +1302,363 @@ describe('Чат (e2e)', () => {
       expect(await quoteFor(ann, id)).toBeNull();
       const late = await reply(bobSocket, message.id, 'поздно');
       expect(late.message).toMatchObject({ text: 'поздно', replyTo: null });
+    });
+  });
+
+  describe('группы', () => {
+    type Method = 'post' | 'patch' | 'put' | 'delete';
+    const call = (
+      method: Method,
+      path: string,
+      account: Account,
+      body?: object,
+    ) =>
+      request(url)
+        [method](`/api/groups${path}`)
+        .set('Authorization', `Bearer ${account.token}`)
+        .send(body);
+    const create = async (owner: Account, name: string, ...people: Account[]) =>
+      (
+        await call('post', '', owner, {
+          name,
+          userIds: people.map(({ user }) => user.id),
+        }).expect(201)
+      ).body;
+    const write = (socket: Socket, id: string, text: string, extra = {}) =>
+      socket.timeout(3000).emitWithAck('message:send', {
+        conversationId: id,
+        clientId: randomUUID(),
+        text,
+        ...extra,
+      });
+    const view = async (account: Account, id: string) =>
+      (await get(`/conversations/${id}`, account).expect(200)).body;
+    const memberIds = (group: { members: { id: string }[] }) =>
+      group.members.map(({ id }) => id).sort();
+    const ids = (...accounts: Account[]) =>
+      accounts.map(({ user }) => user.id).sort();
+
+    it('создаёт группу, и её сразу видят все участники', async () => {
+      const [bobSocket, eveSocket] = [await connect(bob), await connect(eve)];
+      const events = [
+        once(bobSocket, 'message:new'),
+        once(eveSocket, 'message:new'),
+      ];
+      const group = await create(ann, ' Поход ', bob, eve, ann);
+      expect(group).toMatchObject({
+        saved: false,
+        peer: { displayName: 'Поход', avatarUrl: null },
+        group: { ownerId: ann.user.id },
+        unreadCount: 0,
+      });
+      expect(memberIds(group.group)).toEqual(ids(ann, bob, eve));
+      for (const event of events) {
+        expect(await event).toMatchObject({
+          conversationId: group.id,
+          senderName: 'ann',
+          event: { type: 'created', actor: 'ann', title: 'Поход' },
+        });
+      }
+      const [first] = (await get('/conversations', bob)).body;
+      expect(first).toMatchObject({ id: group.id, unreadCount: 1 });
+      // Личный диалог от этого не изменился
+      expect((await view(ann, conversationId)).group).toBeNull();
+    });
+
+    it('не создаёт группу без участников, без названия и с чужим id', async () => {
+      const attempt = (name: string, userIds: string[]) =>
+        call('post', '', ann, { name, userIds });
+      await attempt('Поход', []).expect(400);
+      await attempt('Поход', [ann.user.id]).expect(400);
+      await attempt(' ', [bob.user.id]).expect(400);
+      await attempt('Поход', [randomUUID()]).expect(404);
+      const crowd = Array.from({ length: 200 }, () => randomUUID());
+      await attempt('Поход', crowd).expect(400);
+      await request(url).post('/api/groups').send({}).expect(401);
+    });
+
+    it('доставляет сообщения всем и отмечает, когда прочёл хоть один', async () => {
+      const { id } = await create(ann, 'Работа', bob, eve);
+      const [annSocket, bobSocket, eveSocket] = [
+        await connect(ann),
+        await connect(bob),
+        await connect(eve),
+      ];
+      const isHello = (m: { text: string }) => m.text === 'всем привет';
+      const events = [bobSocket, eveSocket].map((socket) =>
+        once(socket, 'message:new', isHello),
+      );
+      const { message } = await write(annSocket, id, 'всем привет');
+      for (const event of events) {
+        expect(await event).toMatchObject({
+          senderId: ann.user.id,
+          senderName: 'ann',
+          event: null,
+        });
+      }
+      expect((await view(ann, id)).peerLastReadId).toBe(0);
+      const read = once(annSocket, 'message:read');
+      bobSocket.emit('message:read', {
+        conversationId: id,
+        messageId: message.id,
+      });
+      await read;
+      expect((await view(ann, id)).peerLastReadId).toBe(message.id);
+      expect((await view(bob, id)).unreadCount).toBe(0);
+      expect((await view(eve, id)).unreadCount).toBe(2);
+
+      const typing = [annSocket, eveSocket].map((s) => once(s, 'typing'));
+      bobSocket.emit('typing', { conversationId: id, typing: true });
+      for (const event of typing) {
+        expect(await event).toMatchObject({ userId: bob.user.id });
+      }
+    });
+
+    it('посторонний не видит ни группу, ни сообщения, ни файлы', async () => {
+      const { id } = await create(ann, 'Тайная', bob);
+      const [annSocket, eveSocket] = [await connect(ann), await connect(eve)];
+      let leaked = false;
+      for (const event of ['message:new', 'group:updated', 'typing']) {
+        eveSocket.on(event, () => (leaked = true));
+      }
+      const upload = await request(url)
+        .post('/api/attachments')
+        .set('Authorization', `Bearer ${ann.token}`)
+        .set('Content-Type', 'application/octet-stream')
+        .set(
+          'X-Attachment',
+          encodeURIComponent(
+            JSON.stringify({ kind: 'file', name: 'план.txt', type: '' }),
+          ),
+        )
+        .send(Buffer.from('план'))
+        .expect(201);
+      const { message } = await write(annSocket, id, 'план', {
+        attachmentId: upload.body.id,
+      });
+      annSocket.emit('typing', { conversationId: id, typing: true });
+      await call('patch', `/${id}`, ann, { name: 'Ещё тайнее' }).expect(200);
+
+      await get(`/conversations/${id}`, eve).expect(404);
+      await get(`/conversations/${id}/messages`, eve).expect(404);
+      await file(message.attachment.url, eve).expect(404);
+      await file(message.attachment.url, bob).expect(200);
+      expect((await write(eveSocket, id, 'пустите')).ok).toBe(false);
+      await call('patch', `/${id}`, eve, { name: 'Моя' }).expect(404);
+      await call('post', `/${id}/members`, eve, {
+        userIds: [eve.user.id],
+      }).expect(404);
+      await call('delete', `/${id}/members/${bob.user.id}`, eve).expect(404);
+      await call('delete', `/${id}`, eve).expect(404);
+      expect(leaked).toBe(false);
+
+      // Исключили: доступ к файлу и переписке пропадает сразу
+      await call('delete', `/${id}/members/${bob.user.id}`, ann).expect(204);
+      await file(message.attachment.url, bob).expect(404);
+      await get(`/conversations/${id}/messages`, bob).expect(404);
+    });
+
+    it('название и фото меняет только создатель, видят это все', async () => {
+      const { id } = await create(ann, 'Черновик', bob);
+      const bobSocket = await connect(bob);
+      await call('patch', `/${id}`, bob, { name: 'Захват' }).expect(403);
+
+      const renamed = once(bobSocket, 'group:updated');
+      await call('patch', `/${id}`, ann, { name: 'Чистовик' }).expect(200);
+      expect(await renamed).toMatchObject({
+        conversationId: id,
+        name: 'Чистовик',
+        ownerId: ann.user.id,
+      });
+
+      const png = Buffer.from('\x89PNG\r\n\x1a\nданные', 'latin1');
+      const setPhoto = (account: Account, data: Buffer) =>
+        request(url)
+          .put(`/api/groups/${id}/avatar`)
+          .set('Authorization', `Bearer ${account.token}`)
+          .set('Content-Type', 'image/png')
+          .send(data);
+      await setPhoto(bob, png).expect(403);
+      await setPhoto(ann, Buffer.from('<html>')).expect(400);
+      const { peer } = (await setPhoto(ann, png).expect(200)).body;
+      const photo = await request(url).get(peer.avatarUrl).expect(200);
+      expect(photo.body.equals(png)).toBe(true);
+      const cleared = await call('delete', `/${id}/avatar`, ann).expect(200);
+      expect(cleared.body.peer.avatarUrl).toBeNull();
+      await request(url).get(peer.avatarUrl).expect(404);
+
+      const { messages } = (await get(`/conversations/${id}/messages`, bob))
+        .body;
+      expect(
+        messages.map((m: { event: { type: string } }) => m.event.type),
+      ).toEqual(['created', 'renamed', 'photo', 'photo-removed']);
+    });
+
+    it('добавляет людей: прошлое они видят, но не как непрочитанное', async () => {
+      const { id } = await create(ann, 'Растём', bob);
+      const [bobSocket, eveSocket] = [await connect(bob), await connect(eve)];
+      await write(bobSocket, id, 'до евы');
+      const joined = once(eveSocket, 'message:new');
+      const updated = once(bobSocket, 'group:updated');
+      const add = () =>
+        call('post', `/${id}/members`, bob, { userIds: [eve.user.id] });
+      await add().expect(200);
+      expect(await joined).toMatchObject({
+        event: { type: 'added', actor: 'bob', people: ['Ева'] },
+      });
+      expect(memberIds(await updated)).toEqual(ids(ann, bob, eve));
+      const seen = await view(eve, id);
+      expect(seen.unreadCount).toBe(1);
+      const { messages } = (await get(`/conversations/${id}/messages`, eve))
+        .body;
+      expect(messages).toHaveLength(3);
+      // Кто уже в группе, второй раз не добавляется
+      expect((await add().expect(200)).body.lastMessage).toEqual(
+        seen.lastMessage,
+      );
+    });
+
+    it('исключает только создатель, а выйти может каждый', async () => {
+      const { id } = await create(ann, 'Расходимся', bob, eve);
+      const member = (target: Account) => `/${id}/members/${target.user.id}`;
+      await call('delete', member(eve), bob).expect(403);
+
+      const folder = await request(url)
+        .post('/api/folders')
+        .set('Authorization', `Bearer ${eve.token}`)
+        .send({ name: 'Группы', conversationIds: [id] })
+        .expect(201);
+      const eveSocket = await connect(eve);
+      const closed = once(eveSocket, 'conversation:deleted');
+      await call('delete', member(eve), ann).expect(204);
+      expect(await closed).toEqual({ conversationId: id });
+      const folders = (await get('/folders', eve)).body as { id: string }[];
+      expect(folders.find((f) => f.id === folder.body.id)).toMatchObject({
+        conversationIds: [],
+      });
+      await call('delete', member(eve), ann).expect(404);
+
+      // Создатель вышел: группа достаётся тому, кто в ней дольше
+      await call('delete', member(ann), ann).expect(204);
+      const left = await view(bob, id);
+      expect(left.group).toMatchObject({ ownerId: bob.user.id });
+      expect(left.saved).toBe(false);
+      expect(left.lastMessage.event).toEqual({ type: 'left', actor: 'ann' });
+      const { messages } = (await get(`/conversations/${id}/messages`, bob))
+        .body;
+      expect(messages[0].senderName).toBe('ann');
+
+      await call('delete', member(bob), bob).expect(204);
+      const [rows] = await server.db.query(
+        `SELECT 1 FROM conversations WHERE id = '${id}'`,
+      );
+      expect(rows).toHaveLength(0);
+    });
+
+    it('чужое сообщение у всех удаляет только создатель, записи не удаляет никто', async () => {
+      const { id, lastMessage } = await create(ann, 'Порядок', bob, eve);
+      const [annSocket, bobSocket, eveSocket] = [
+        await connect(ann),
+        await connect(bob),
+        await connect(eve),
+      ];
+      const { message } = await write(bobSocket, id, 'лишнее');
+      const remove = (socket: Socket, messageId: number) =>
+        socket
+          .timeout(3000)
+          .emitWithAck('message:delete', { messageId, forEveryone: true });
+      expect((await remove(eveSocket, message.id)).ok).toBe(false);
+      const gone = once(eveSocket, 'message:deleted');
+      expect((await remove(annSocket, message.id)).ok).toBe(true);
+      expect(await gone).toMatchObject({ messageId: message.id });
+      expect((await remove(annSocket, lastMessage.id)).ok).toBe(false);
+      const forward = await annSocket
+        .timeout(3000)
+        .emitWithAck('message:forward', {
+          messageId: lastMessage.id,
+          clientId: randomUUID(),
+        });
+      expect(forward.ok).toBe(false);
+      const clear = await bobSocket
+        .timeout(3000)
+        .emitWithAck('conversation:delete', {
+          conversationId: id,
+          forEveryone: true,
+        });
+      expect(clear.ok).toBe(false);
+    });
+
+    it('создатель удаляет группу у всех вместе с файлами', async () => {
+      const { id } = await create(ann, 'Ненадолго', bob);
+      const [annSocket, bobSocket] = [await connect(ann), await connect(bob)];
+      const upload = await request(url)
+        .post('/api/attachments')
+        .set('Authorization', `Bearer ${ann.token}`)
+        .set('Content-Type', 'application/octet-stream')
+        .set(
+          'X-Attachment',
+          encodeURIComponent(
+            JSON.stringify({ kind: 'file', name: 'a.txt', type: '' }),
+          ),
+        )
+        .send(Buffer.from('a'))
+        .expect(201);
+      await write(annSocket, id, '', { attachmentId: upload.body.id });
+      expect(existsSync(join(uploads, upload.body.id))).toBe(true);
+      await call('delete', `/${id}`, bob).expect(403);
+      const closed = once(bobSocket, 'conversation:deleted');
+      await call('delete', `/${id}`, ann).expect(204);
+      expect(await closed).toEqual({ conversationId: id });
+      expect(existsSync(join(uploads, upload.body.id))).toBe(false);
+      await get(`/conversations/${id}`, ann).expect(404);
+    });
+
+    it('название и записи о группе хранит зашифрованными', async () => {
+      const { id } = await create(ann, 'Сюрприз', bob);
+      const [rows] = await server.db.query(
+        `SELECT c.name, m.text, m.event FROM conversations c
+         JOIN messages m ON m.conversation_id = c.id WHERE c.id = '${id}'`,
+      );
+      expect(JSON.stringify(rows)).not.toContain('Сюрприз');
+    });
+
+    it('базу, созданную до групп, дополняет и ничего в ней не меняет', async () => {
+      const { db } = server;
+      const columns = async () =>
+        (
+          await db.query(
+            `SELECT table_name, column_name, data_type, is_nullable, column_default
+             FROM information_schema.columns WHERE table_schema = 'public'
+             ORDER BY table_name, column_name`,
+          )
+        )[0];
+      const constraints = async () =>
+        (
+          await db.query(
+            `SELECT conname, pg_get_constraintdef(oid) FROM pg_constraint
+             WHERE connamespace = 'public'::regnamespace ORDER BY conname`,
+          )
+        )[0];
+      await db.query('DELETE FROM conversations WHERE direct_key IS NULL');
+      const chats = (await get('/conversations', ann).expect(200)).body;
+      const schema = [await columns(), await constraints()];
+
+      await db.query(
+        `ALTER TABLE conversations DROP COLUMN name, DROP COLUMN avatar_id,
+           DROP COLUMN owner_id, ALTER COLUMN direct_key SET NOT NULL;
+         ALTER TABLE conversation_participants DROP COLUMN joined_message_id;
+         ALTER TABLE messages DROP COLUMN event;
+         ALTER TABLE avatars DROP COLUMN conversation_id,
+           ALTER COLUMN user_id SET NOT NULL;`,
+      );
+      await upgradeTables(db);
+      // Второй раз делать уже нечего
+      await upgradeTables(db);
+      expect([await columns(), await constraints()]).toEqual(schema);
+      expect((await get('/conversations', ann).expect(200)).body).toEqual(
+        chats,
+      );
+      await create(ann, 'Первая', bob);
     });
   });
 });

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useChatState } from '../../stores/chat-store';
 import { FolderTabs } from '../folders/FolderTabs';
+import { CreateGroup } from '../groups/CreateGroup';
 import { Settings, type SettingsSection } from '../settings/Settings';
 import { ConnectionNotice } from './ConnectionNotice';
 import { ConversationList } from './ConversationList';
@@ -15,6 +16,7 @@ export function Sidebar({ activeId }: { activeId?: string }) {
   const [query, setQuery] = useState('');
   const [folderId, setFolderId] = useState<string | null>(null);
   const [settings, setSettings] = useState<SettingsSection | null>(null);
+  const [creatingGroup, setCreatingGroup] = useState(false);
   const noDialogs = useChatState((state) =>
     state.conversations?.every(({ saved }) => saved),
   );
@@ -42,10 +44,14 @@ export function Sidebar({ activeId }: { activeId?: string }) {
         folderId={folder?.id ?? null}
         onFolder={openFolder}
         onSettings={setSettings}
+        onNewGroup={() => setCreatingGroup(true)}
       />
       <aside className="sidebar">
         <header className="sidebar-head">
-          <MainMenu onOpen={setSettings} />
+          <MainMenu
+            onOpen={setSettings}
+            onNewGroup={() => setCreatingGroup(true)}
+          />
           <SearchField value={query} onChange={setQuery} />
         </header>
         <ConnectionNotice />
@@ -56,6 +62,9 @@ export function Sidebar({ activeId }: { activeId?: string }) {
             <FolderTabs activeId={folder?.id ?? null} onChange={setFolderId} />
             <ConversationList activeId={activeId} folder={folder} />
           </>
+        )}
+        {creatingGroup && (
+          <CreateGroup onClose={() => setCreatingGroup(false)} />
         )}
         {settings && (
           <Settings initial={settings} onClose={() => setSettings(null)} />

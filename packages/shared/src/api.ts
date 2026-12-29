@@ -101,6 +101,8 @@ export const confirmRegistration = (
 export const logout = (baseUrl: string, token: string) =>
   request<null>(baseUrl, '/auth/logout', { token, body: {} });
 
+const groupPath = (id: string) => `/groups/${encodeURIComponent(id)}`;
+
 /** Запросы, которым нужен вход. */
 export class ChatApi {
   private readonly baseUrl: string;
@@ -121,6 +123,40 @@ export class ChatApi {
       token: this.token,
       body: { userId },
     });
+
+  createGroup = (name: string, userIds: string[]) =>
+    request<Conversation>(this.baseUrl, '/groups', {
+      token: this.token,
+      body: { name, userIds },
+    });
+
+  renameGroup = (id: string, name: string) =>
+    this.send<Conversation>('PATCH', groupPath(id), { name });
+
+  setGroupAvatar = (id: string, file: Blob) =>
+    request<Conversation>(this.baseUrl, `${groupPath(id)}/avatar`, {
+      token: this.token,
+      method: 'PUT',
+      file,
+    });
+
+  removeGroupAvatar = (id: string) =>
+    this.send<Conversation>('DELETE', `${groupPath(id)}/avatar`);
+
+  addMembers = (id: string, userIds: string[]) =>
+    request<Conversation>(this.baseUrl, `${groupPath(id)}/members`, {
+      token: this.token,
+      body: { userIds },
+    });
+
+  /** Со своим id: выйти из группы. */
+  removeMember = (id: string, userId: string) =>
+    this.send<null>(
+      'DELETE',
+      `${groupPath(id)}/members/${encodeURIComponent(userId)}`,
+    );
+
+  removeGroup = (id: string) => this.send<null>('DELETE', groupPath(id));
 
   history = (conversationId: string, before?: number) =>
     this.get<HistoryPage>(

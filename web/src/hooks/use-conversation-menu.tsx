@@ -1,7 +1,12 @@
 import { type Conversation, t } from '@chat/shared';
 import { type MouseEvent, useState } from 'react';
 import type { MenuItem } from '../components/ui/ContextMenu';
-import { CheckIcon, FolderIcon, TrashIcon } from '../components/ui/icons';
+import {
+  CheckIcon,
+  FolderIcon,
+  SignOutIcon,
+  TrashIcon,
+} from '../components/ui/icons';
 import { useChat } from '../stores/chat-store';
 
 interface OpenMenu {
@@ -12,7 +17,7 @@ interface OpenMenu {
 
 /** Окно, которое открывается из меню. */
 interface OpenDialog {
-  kind: 'folders' | 'delete';
+  kind: 'folders' | 'delete' | 'leave';
   conversation: Conversation;
 }
 
@@ -41,6 +46,16 @@ export function useConversationMenu() {
         icon: <CheckIcon />,
         onSelect: () => client.markRead(conversation.id),
       });
+    }
+    // Из группы выходят, а удалить её у всех может создатель: это в её профиле
+    if (conversation.group) {
+      items.push({
+        label: t('Выйти из группы'),
+        icon: <SignOutIcon />,
+        danger: true,
+        onSelect: () => setDialog({ kind: 'leave', conversation }),
+      });
+      return items;
     }
     items.push({
       label: t('Удалить'),

@@ -1,11 +1,14 @@
 import {
   formatTime,
+  nameColor,
   type PendingMessage,
   type ThreadMessage,
+  type User,
 } from '@chat/shared';
 import { memo, type MouseEvent } from 'react';
 import { useT } from '../../stores/settings-store';
 import { AttachmentContent } from '../attachments/AttachmentContent';
+import { Avatar } from '../ui/Avatar';
 import { Quote } from './Quote';
 import { SaveButton } from './SaveButton';
 import { Ticks } from './Ticks';
@@ -17,7 +20,12 @@ interface Props {
   last: boolean;
   read: boolean;
   canSave: boolean;
-  peerName: string;
+  /** Чьё сообщение процитировано */
+  quoteAuthor?: string;
+  /** Чужое сообщение в группе: показываем, кто его написал */
+  showAuthor: boolean;
+  /** Автор, если он ещё в группе */
+  member?: User;
   /** Нажали на цитату: id исходного сообщения */
   onQuote: (id: number) => void;
   onRetry: (message: PendingMessage) => void;
@@ -33,7 +41,9 @@ export const MessageBubble = memo(function MessageBubble({
   last,
   read,
   canSave,
-  peerName,
+  quoteAuthor = '',
+  showAuthor,
+  member,
   onQuote,
   onRetry,
   onCancel,
@@ -43,6 +53,7 @@ export const MessageBubble = memo(function MessageBubble({
   const failed = message.id === null && message.status === 'failed';
   const { attachment, forwardedFrom, replyTo, text } = message;
   const visual = attachment?.kind === 'image' || attachment?.kind === 'video';
+  const named = showAuthor && first && attachment?.kind !== 'circle';
   const className = [
     'bubble',
     mine ? 'mine' : 'theirs',
@@ -51,7 +62,7 @@ export const MessageBubble = memo(function MessageBubble({
     message.id === null && 'pending',
     visual && 'visual',
     attachment?.kind === 'circle' && 'has-circle',
-    visual && !text && !forwardedFrom && !replyTo && 'bare',
+    visual && !text && !forwardedFrom && !replyTo && !named && 'bare',
   ]
     .filter(Boolean)
     .join(' ');
@@ -65,6 +76,17 @@ export const MessageBubble = memo(function MessageBubble({
         data-message-id={message.id}
         onContextMenu={(event) => onMenu(message, event)}
       >
+        {showAuthor && last && (
+          <Avatar user={member ?? formerMember(message)} />
+        )}
+        {named && (
+          <span
+            className="sender"
+            style={{ color: nameColor(message.senderId) }}
+          >
+            {member?.displayName ?? message.senderName}
+          </span>
+        )}
         {forwardedFrom && (
           <span className="forwarded">
             {t('Переслано от: {name}', { name: forwardedFrom })}
@@ -76,7 +98,7 @@ export const MessageBubble = memo(function MessageBubble({
             className="quote"
             onClick={() => onQuote(replyTo.id)}
           >
-            <Quote quote={replyTo} peerName={peerName} />
+            <Quote quote={replyTo} author={quoteAuthor} />
           </button>
         )}
         <AttachmentContent
@@ -102,4 +124,14 @@ export const MessageBubble = memo(function MessageBubble({
       )}
     </>
   );
+});
+
+/** Кто вышел из группы, остаётся в переписке с именем, но без фото. */
+const formerMember = ({ senderId, senderName }: ThreadMessage): User => ({
+  id: senderId,
+  username: '',
+  displayName: senderName,
+  avatarUrl: null,
+  online: false,
+  lastSeenAt: null,
 });

@@ -5,17 +5,17 @@ import { CloseIcon, ReplyIcon } from '../ui/icons';
 
 interface Props {
   message: Message;
-  peerName: string;
+  author: string;
   onCancel: () => void;
 }
 
-export function ReplyBar({ message, peerName, onCancel }: Props) {
+export function ReplyBar({ message, author, onCancel }: Props) {
   const t = useT();
   return (
     <div className="reply-bar">
       <ReplyIcon />
       <div className="quote">
-        <Quote quote={message} peerName={peerName} />
+        <Quote quote={message} author={author} />
       </div>
       <button
         type="button"

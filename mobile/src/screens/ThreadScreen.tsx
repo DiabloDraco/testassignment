@@ -1,3 +1,4 @@
+import { authorName } from '@chat/shared';
 import { useRouter } from 'expo-router';
 import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import { AttachDialog } from '@/components/composer/AttachDialog';
@@ -63,7 +64,7 @@ export function ThreadScreen({ id }: { id: string }) {
                 replyTo && (
                   <ReplyBar
                     message={replyTo}
-                    peerName={conversation.peer.displayName}
+                    author={authorName(conversation, replyTo, me)}
                     onCancel={cancelReply}
                   />
                 )

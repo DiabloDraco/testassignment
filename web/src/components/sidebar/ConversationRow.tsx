@@ -1,8 +1,9 @@
 import {
   chatName,
   type Conversation,
+  conversationPreview,
   formatListTime,
-  messagePreview,
+  typingText,
 } from '@chat/shared';
 import type { MouseEvent } from 'react';
 import { Link } from 'react-router';
@@ -19,18 +20,8 @@ interface Props {
 export function ConversationRow({ conversation, active, onMenu }: Props) {
   const t = useT();
   const { me } = useChat();
-  const typing = useChatState((state) =>
-    Boolean(state.typing[conversation.id]),
-  );
-  const { saved, lastMessage, unreadCount } = conversation;
-  const text = lastMessage && messagePreview(lastMessage);
-  const mine = lastMessage?.senderId === me.id && !saved;
-  const preview =
-    text === null
-      ? t('Сообщений пока нет')
-      : mine
-        ? t('Вы: {text}', { text })
-        : text;
+  const typing = useChatState((state) => state.typing[conversation.id]);
+  const { lastMessage, unreadCount } = conversation;
 
   return (
     <Link
@@ -48,7 +39,9 @@ export function ConversationRow({ conversation, active, onMenu }: Props) {
         </time>
       )}
       <span className={typing ? 'row-text typing' : 'row-text'}>
-        {typing ? t('печатает…') : preview}
+        {typing
+          ? typingText(conversation, typing)
+          : conversationPreview(conversation, me)}
       </span>
       {unreadCount > 0 && (
         <span

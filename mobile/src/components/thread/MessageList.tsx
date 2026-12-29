@@ -1,6 +1,10 @@
 import {
+  authorName,
   type Conversation,
+  eventText,
   formatDay,
+  isSameStack,
+  memberOf,
   type Message,
   type PendingMessage,
   type Thread,
@@ -43,7 +47,7 @@ interface Props {
 
 export function MessageList({ conversation, thread, onReply }: Props) {
   const t = useT();
-  const { id, saved, peer, peerLastReadId } = conversation;
+  const { id, saved, group, peerLastReadId } = conversation;
   const { client, me } = useChat();
   const list = useRef<FlatList<ThreadMessage>>(null);
   // Список перевёрнут: так он сам держится внизу, пока сверху растёт история
@@ -104,6 +108,11 @@ export function MessageList({ conversation, thread, onReply }: Props) {
     }, []),
   );
 
+  const extraData = useMemo(
+    () => ({ peerLastReadId, highlighted, group }),
+    [peerLastReadId, highlighted, group],
+  );
+
   const renderItem = ({
     item,
     index,
@@ -114,6 +123,8 @@ export function MessageList({ conversation, thread, onReply }: Props) {
     const previous = messages[index + 1];
     const next = messages[index - 1];
     const newDay = !previous || !sameDay(previous, item);
+    const mine = item.senderId === me.id;
+    const { event, replyTo } = item;
     return (
       <View>
         {newDay && (
@@ -121,21 +132,29 @@ export function MessageList({ conversation, thread, onReply }: Props) {
             <Pill>{formatDay(item.createdAt)}</Pill>
           </View>
         )}
-        <MessageBubble
-          message={item}
-          mine={item.senderId === me.id}
-          first={newDay || previous.senderId !== item.senderId}
-          last={
-            !next || next.senderId !== item.senderId || !sameDay(item, next)
-          }
-          read={item.id !== null && item.id <= peerLastReadId}
-          highlighted={item.id !== null && item.id === highlighted}
-          peerName={peer.displayName}
-          onQuote={jump}
-          onRetry={retry}
-          onCancel={cancel}
-          onMenu={open}
-        />
+        {event ? (
+          <View style={styles.event}>
+            <Pill>{eventText(event) ?? item.text}</Pill>
+          </View>
+        ) : (
+          <MessageBubble
+            message={item}
+            mine={mine}
+            first={!isSameStack(previous, item)}
+            last={!next || !isSameStack(item, next)}
+            read={item.id !== null && item.id <= peerLastReadId}
+            highlighted={item.id !== null && item.id === highlighted}
+            quoteAuthor={
+              replyTo ? authorName(conversation, replyTo, me) : undefined
+            }
+            showAuthor={Boolean(group) && !mine}
+            member={memberOf(conversation, item.senderId)}
+            onQuote={jump}
+            onRetry={retry}
+            onCancel={cancel}
+            onMenu={open}
+          />
+        )}
       </View>
     );
   };
@@ -157,8 +176,8 @@ export function MessageList({ conversation, thread, onReply }: Props) {
           ref={list}
           inverted
           data={messages}
-          // Прочтение и подсветка меняются без смены самих сообщений
-          extraData={`${peerLastReadId}:${highlighted}`}
+          // Прочтение, подсветка и участники меняются без смены самих сообщений
+          extraData={extraData}
           keyExtractor={({ clientId }) => clientId}
           renderItem={renderItem}
           initialNumToRender={20}
@@ -199,6 +218,7 @@ export function MessageList({ conversation, thread, onReply }: Props) {
         <DeleteDialog
           title={t('Удалить сообщение?')}
           conversation={conversation}
+          message={dialog.message}
           onDelete={(forEveryone) =>
             client.deleteMessage(dialog.message.id, forEveryone)
           }
@@ -212,5 +232,6 @@ export function MessageList({ conversation, thread, onReply }: Props) {
 const styles = StyleSheet.create({
   content: { paddingVertical: 8 },
   day: { paddingTop: 12, paddingBottom: 4 },
+  event: { paddingTop: 8, paddingBottom: 2, paddingHorizontal: 14 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

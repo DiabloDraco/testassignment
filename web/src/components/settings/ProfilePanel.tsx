@@ -3,8 +3,8 @@ import { useAction } from '../../hooks/use-action';
 import { useChat } from '../../stores/chat-store';
 import { useT } from '../../stores/settings-store';
 import { cropAvatar } from '../../utils/crop-avatar';
-import { Avatar } from '../ui/Avatar';
-import { CameraIcon, TrashIcon } from '../ui/icons';
+import { AvatarUpload } from '../ui/AvatarUpload';
+import { TrashIcon } from '../ui/icons';
 import { TextField } from '../ui/TextField';
 import { MenuButton } from './MenuButton';
 import { Panel } from './Panel';
@@ -21,11 +21,6 @@ export function ProfilePanel({ onBack, onSaved }: Props) {
   const { busy, error, run } = useAction();
   const changed = name.trim() !== '' && name.trim() !== me.displayName;
 
-  const upload = (file: File | undefined) => {
-    if (!file) return;
-    void run(async () => client.setAvatar(await cropAvatar(file)));
-  };
-
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (await run(() => client.rename(name.trim()))) onSaved();
@@ -34,23 +29,13 @@ export function ProfilePanel({ onBack, onSaved }: Props) {
   return (
     <Panel title={t('Имя и фото')} onBack={onBack}>
       <form className="panel-form" onSubmit={(event) => void save(event)}>
-        <label className="avatar-upload">
-          <Avatar user={{ ...me, online: false }} />
-          <span className="avatar-upload-icon">
-            <CameraIcon />
-          </span>
-          <input
-            type="file"
-            accept="image/*"
-            aria-label={t('Загрузить фото')}
-            disabled={busy}
-            onChange={(event) => {
-              upload(event.target.files?.[0]);
-              // Иначе тот же файл нельзя выбрать второй раз подряд
-              event.target.value = '';
-            }}
-          />
-        </label>
+        <AvatarUpload
+          user={me}
+          disabled={busy}
+          onPick={(file) =>
+            void run(async () => client.setAvatar(await cropAvatar(file)))
+          }
+        />
         <p className="panel-hint centered">
           {t('Нажмите на круг, чтобы выбрать фото')}
         </p>

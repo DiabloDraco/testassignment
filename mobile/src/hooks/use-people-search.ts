@@ -29,24 +29,36 @@ export function usePeople(query: string) {
     };
   }, [client, query]);
 
-  return { people, error, setError };
+  return { people, error };
 }
 
-/** Поиск людей и переход в диалог с выбранным человеком. */
-export function usePeopleSearch(query: string, onPicked: () => void) {
+/** Переход в личный диалог с человеком. */
+export function useOpenDialog(onPicked?: () => void) {
   const { client } = useChat();
   const router = useRouter();
-  const { people, error, setError } = usePeople(query);
+  const [error, setError] = useState<string | null>(null);
 
   const openDialog = async (user: User) => {
     try {
       const id = await client.openDirect(user.id);
-      onPicked();
+      onPicked?.();
       router.push({ pathname: '/chat/[id]', params: { id } });
     } catch (reason) {
       setError((reason as Error).message);
     }
   };
 
-  return { people, error, openDialog };
+  return { error, openDialog };
+}
+
+/** Поиск людей и переход в диалог с выбранным человеком. */
+export function usePeopleSearch(query: string, onPicked: () => void) {
+  const { people, error } = usePeople(query);
+  const dialog = useOpenDialog(onPicked);
+
+  return {
+    people,
+    error: error ?? dialog.error,
+    openDialog: dialog.openDialog,
+  };
 }

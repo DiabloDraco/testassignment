@@ -1,6 +1,10 @@
 import {
+  authorName,
   type Conversation,
+  eventText,
   formatDay,
+  isSameStack,
+  memberOf,
   type Message,
   type PendingMessage,
   type Thread,
@@ -56,7 +60,10 @@ export function MessageList({ conversation, thread, onReply }: Props) {
         tabIndex={0}
         aria-label={t('Переписка')}
       >
-        <div className="messages" role="log">
+        <div
+          className={conversation.group ? 'messages group' : 'messages'}
+          role="log"
+        >
           <div ref={top} />
           {messages.length === 0 && (
             <p className="empty">
@@ -71,28 +78,38 @@ export function MessageList({ conversation, thread, onReply }: Props) {
             const previous = messages[index - 1];
             const next = messages[index + 1];
             const newDay = !previous || !sameDay(previous, message);
+            const mine = message.senderId === me.id;
+            const { event, replyTo } = message;
             return (
               <Fragment key={message.clientId}>
                 {newDay && (
                   <p className="day">{formatDay(message.createdAt)}</p>
                 )}
-                <MessageBubble
-                  message={message}
-                  mine={message.senderId === me.id}
-                  first={newDay || previous.senderId !== message.senderId}
-                  last={
-                    !next ||
-                    next.senderId !== message.senderId ||
-                    !sameDay(message, next)
-                  }
-                  read={message.id !== null && message.id <= peerLastReadId}
-                  canSave={!saved}
-                  peerName={conversation.peer.displayName}
-                  onQuote={jump}
-                  onRetry={retry}
-                  onCancel={cancel}
-                  onMenu={open}
-                />
+                {event ? (
+                  <p className="day event">
+                    {eventText(event) ?? message.text}
+                  </p>
+                ) : (
+                  <MessageBubble
+                    message={message}
+                    mine={mine}
+                    first={!isSameStack(previous, message)}
+                    last={!next || !isSameStack(message, next)}
+                    read={message.id !== null && message.id <= peerLastReadId}
+                    canSave={!saved}
+                    quoteAuthor={
+                      replyTo
+                        ? authorName(conversation, replyTo, me)
+                        : undefined
+                    }
+                    showAuthor={Boolean(conversation.group) && !mine}
+                    member={memberOf(conversation, message.senderId)}
+                    onQuote={jump}
+                    onRetry={retry}
+                    onCancel={cancel}
+                    onMenu={open}
+                  />
+                )}
               </Fragment>
             );
           })}
@@ -121,6 +138,7 @@ export function MessageList({ conversation, thread, onReply }: Props) {
         <DeleteDialog
           title={t('Удалить сообщение?')}
           conversation={conversation}
+          message={dialog.message}
           onDelete={(forEveryone) =>
             client.deleteMessage(dialog.message.id, forEveryone)
           }

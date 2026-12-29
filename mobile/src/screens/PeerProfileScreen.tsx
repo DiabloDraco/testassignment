@@ -9,7 +9,7 @@ import { useChatState } from '@/stores/chat-store';
 import { useT } from '@/stores/settings-store';
 import { useColors } from '@/theme/use-theme';
 
-/** Кто собеседник и чем обменивались в этом диалоге. */
+/** Кто собеседник или участники группы и чем обменивались в этом диалоге. */
 export function PeerProfileScreen({ id }: { id: string }) {
   const t = useT();
   const colors = useColors();
@@ -34,9 +34,8 @@ export function PeerProfileScreen({ id }: { id: string }) {
       {conversation && (
         <SharedAttachments
           key={group}
-          conversationId={id}
+          conversation={conversation}
           group={group}
-          peerName={conversation.peer.displayName}
           header={
             <ProfileCard
               conversation={conversation}

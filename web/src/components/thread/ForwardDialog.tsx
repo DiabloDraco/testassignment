@@ -1,4 +1,4 @@
-import type { Message } from '@chat/shared';
+import { membersText, type Message } from '@chat/shared';
 import { useState } from 'react';
 import { useAction } from '../../hooks/use-action';
 import { usePeople } from '../../hooks/use-people-search';
@@ -92,7 +92,11 @@ export function ForwardDialog({ message, onDone, onClose }: Props) {
           >
             <ConversationAvatar conversation={conversation} />
             <span className="row-name">{conversation.peer.displayName}</span>
-            <span className="row-text">@{conversation.peer.username}</span>
+            <span className="row-text">
+              {conversation.group
+                ? membersText(conversation.group)
+                : `@${conversation.peer.username}`}
+            </span>
           </button>
         ))}
         {strangers.length > 0 && (

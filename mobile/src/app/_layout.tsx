@@ -26,6 +26,9 @@ export default function RootLayout() {
         <Stack.Screen name="index" />
         <Stack.Screen name="chat/[id]" />
         <Stack.Screen name="profile/[id]" />
+        <Stack.Screen name="group/new" />
+        <Stack.Screen name="group/add/[id]" />
+        <Stack.Screen name="group/edit/[id]" />
         <Stack.Screen name="settings" />
       </Stack.Protected>
       <Stack.Protected guard={session === null}>

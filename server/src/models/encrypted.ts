@@ -34,12 +34,22 @@ const openView = (
 
 /** Поле, которое в коде открыто, а в базе зашифровано. */
 export const encryptedText = (cipher: Cipher, field: string) => ({
-  get(this: Model): string | undefined {
-    const stored = this.getDataValue(field) as string | undefined;
-    return stored === undefined ? undefined : cipher.decrypt(stored);
+  get(this: Model): string | null | undefined {
+    const stored = this.getDataValue(field) as string | null | undefined;
+    return stored && cipher.decrypt(stored);
   },
-  set(this: Model, text: string) {
-    this.setDataValue(field, cipher.encrypt(text));
+  set(this: Model, text: string | null) {
+    this.setDataValue(field, text === null ? null : cipher.encrypt(text));
+  },
+});
+
+export const encryptedJson = (cipher: Cipher, field: string) => ({
+  get(this: Model): unknown {
+    const stored = this.getDataValue(field) as string | null | undefined;
+    return stored && JSON.parse(cipher.decrypt(stored));
+  },
+  set(this: Model, value: unknown) {
+    this.setDataValue(field, value && cipher.encrypt(JSON.stringify(value)));
   },
 });
 

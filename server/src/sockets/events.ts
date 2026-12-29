@@ -1,4 +1,5 @@
 import type { FolderView } from '../services/folders.service.js';
+import type { GroupUpdate } from '../services/groups.service.js';
 import type { PublicUser } from '../services/users.service.js';
 import type { MessageView } from '../utils/message-view.js';
 
@@ -10,6 +11,7 @@ export interface ServerEvents {
     messageId: number;
   }) => void;
   'conversation:deleted': (event: { conversationId: string }) => void;
+  'group:updated': (group: GroupUpdate) => void;
   'message:read': (event: {
     conversationId: string;
     userId: string;

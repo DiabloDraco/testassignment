@@ -14,6 +14,7 @@ import {
   FolderIcon,
   MoonIcon,
   PencilIcon,
+  PeopleIcon,
   SettingsIcon,
   SunIcon,
 } from '../ui/icons';
@@ -25,10 +26,17 @@ interface Props {
   folderId: string | null;
   onFolder: (id: string | null) => void;
   onSettings: (section: SettingsSection) => void;
+  onNewGroup: () => void;
 }
 
 /** Полоса слева, которая видна всегда: профиль, папки, «Избранное», настройки. */
-export function NavRail({ savedOpen, folderId, onFolder, onSettings }: Props) {
+export function NavRail({
+  savedOpen,
+  folderId,
+  onFolder,
+  onSettings,
+  onNewGroup,
+}: Props) {
   const t = useT();
   const { me } = useChat();
   const dark = useDarkTheme();
@@ -76,6 +84,12 @@ export function NavRail({ savedOpen, folderId, onFolder, onSettings }: Props) {
           label={t('Папки')}
           title={t('Папки с диалогами')}
           onClick={() => onSettings('folders')}
+        />
+        <RailButton
+          icon={<PeopleIcon />}
+          label={t('Группа')}
+          title={t('Новая группа')}
+          onClick={onNewGroup}
         />
       </div>
       <RailButton

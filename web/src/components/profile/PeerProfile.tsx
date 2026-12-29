@@ -9,6 +9,7 @@ import { PeerStatus } from '../thread/PeerStatus';
 import { ConversationAvatar } from '../ui/ConversationAvatar';
 import { CloseIcon } from '../ui/icons';
 import { Modal } from '../ui/Modal';
+import { GroupInfo } from '../groups/GroupInfo';
 import { SharedAttachments } from './SharedAttachments';
 
 interface Props {
@@ -16,10 +17,10 @@ interface Props {
   onClose: () => void;
 }
 
-/** Кто собеседник и чем обменивались в этом диалоге. */
+/** Кто собеседник или участники группы и чем обменивались в этом диалоге. */
 export function PeerProfile({ conversation, onClose }: Props) {
   const t = useT();
-  const { id, saved, peer } = conversation;
+  const { saved, peer } = conversation;
   const [group, setGroup] = useState<AttachmentGroup>('media');
   const tabs: [AttachmentGroup, string][] = [
     ['media', t('Медиа')],
@@ -44,7 +45,14 @@ export function PeerProfile({ conversation, onClose }: Props) {
           <strong>{chatName(conversation)}</strong>
           <PeerStatus conversation={conversation} />
         </div>
-        {!saved && (
+        {conversation.group && (
+          <GroupInfo
+            conversation={conversation}
+            group={conversation.group}
+            onClose={onClose}
+          />
+        )}
+        {!saved && !conversation.group && (
           <dl className="peer-info">
             <dt>{t('Логин')}</dt>
             <dd>@{peer.username}</dd>
@@ -64,9 +72,8 @@ export function PeerProfile({ conversation, onClose }: Props) {
         </div>
         <SharedAttachments
           key={group}
-          conversationId={id}
+          conversation={conversation}
           group={group}
-          peerName={peer.displayName}
         />
       </div>
       <button

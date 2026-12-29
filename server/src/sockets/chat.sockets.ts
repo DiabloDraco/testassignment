@@ -9,6 +9,7 @@ import { logger } from '../utils/logger.js';
 import type { PresenceService } from '../services/presence.service.js';
 import type { UsersService } from '../services/users.service.js';
 import type { ConversationsService } from '../services/conversations.service.js';
+import type { GroupsService } from '../services/groups.service.js';
 import type { MessagesService } from '../services/messages.service.js';
 import {
   clearSchema,
@@ -32,6 +33,7 @@ type ChatSocket = Parameters<Parameters<Io['use']>[0]>[0];
 
 interface Services {
   conversations: ConversationsService;
+  groups: GroupsService;
   messages: MessagesService;
   users: UsersService;
   folders: FoldersService;
@@ -52,7 +54,7 @@ export class ChatSockets {
     origins: string[],
     private readonly services: Services,
   ) {
-    const { users, folders, sessions } = services;
+    const { users, groups, folders, sessions } = services;
     this.io = new Server(http, {
       cors: { origin: origins },
       maxHttpBufferSize: 64 * 1024,
@@ -78,6 +80,17 @@ export class ChatSockets {
       this.io.in(sessionRoom(id)).disconnectSockets(true),
     );
     users.events.on('updated', (user) => this.io.emit('user:updated', user));
+    groups.events.on('message', (recipients, message) =>
+      this.io.to(recipients.map(roomOf)).emit('message:new', message),
+    );
+    groups.events.on('updated', (recipients, group) =>
+      this.io.to(recipients.map(roomOf)).emit('group:updated', group),
+    );
+    groups.events.on('closed', (recipients, conversationId) =>
+      this.io
+        .to(recipients.map(roomOf))
+        .emit('conversation:deleted', { conversationId }),
+    );
     // Папки личные: обновляем только другие устройства того же человека
     folders.events.on('changed', (userId, list) =>
       this.io.to(roomOf(userId)).emit('folders', list),

@@ -12,10 +12,12 @@ const message = (id: number): Message => ({
   clientId: `c${id}`,
   conversationId: 'dialog',
   senderId: 'ann',
+  senderName: 'Аня',
   text: `text ${id}`,
   attachment: null,
   forwardedFrom: null,
   replyTo: null,
+  event: null,
   createdAt: '2026-01-01T00:00:00.000Z',
 });
 

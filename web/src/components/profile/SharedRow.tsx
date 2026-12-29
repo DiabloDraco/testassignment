@@ -1,5 +1,7 @@
 import {
   type Attachment,
+  authorName,
+  type Conversation,
   formatDay,
   formatDuration,
   formatSize,
@@ -15,17 +17,18 @@ import { FileIcon, PauseIcon, PlayIcon } from '../ui/icons';
 
 interface Props {
   message: SharedMessage;
-  peerName: string;
+  conversation: Conversation;
 }
 
 /** Строка списка: у голосовых, кружков и файлов она одинаковая. */
-export function SharedRow({ message, peerName }: Props) {
+export function SharedRow({ message, conversation }: Props) {
   const t = useT();
   const { me } = useChat();
   const { attachment, senderId, createdAt } = message;
   const props = {
     attachment,
-    author: senderId === me.id ? t('Вы') : peerName,
+    author:
+      senderId === me.id ? t('Вы') : authorName(conversation, message, me),
     day: formatDay(createdAt),
   };
   if (attachment.kind === 'voice') return <VoiceRow {...props} />;

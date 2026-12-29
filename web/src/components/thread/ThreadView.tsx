@@ -1,3 +1,4 @@
+import { authorName } from '@chat/shared';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useAttachments } from '../../hooks/use-attachments';
@@ -70,7 +71,7 @@ export function ThreadView({ id }: { id: string }) {
               replyTo && (
                 <ReplyBar
                   message={replyTo}
-                  peerName={conversation.peer.displayName}
+                  author={authorName(conversation, replyTo, me)}
                   onCancel={cancelReply}
                 />
               )

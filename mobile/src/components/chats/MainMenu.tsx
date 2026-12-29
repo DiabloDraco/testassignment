@@ -122,6 +122,11 @@ export function MainMenu({ onClose }: { onClose: () => void }) {
             onPress={() => void openSaved()}
           />
           <MenuRow
+            icon="people"
+            label={t('Новая группа')}
+            onPress={() => go('/group/new')}
+          />
+          <MenuRow
             icon="pencil"
             label={t('Мой профиль')}
             onPress={() => go('/settings/profile')}

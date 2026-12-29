@@ -8,18 +8,18 @@ import { Icon } from '../ui/icons';
 
 interface Props {
   message: Message;
-  peerName: string;
+  author: string;
   onCancel: () => void;
 }
 
-export function ReplyBar({ message, peerName, onCancel }: Props) {
+export function ReplyBar({ message, author, onCancel }: Props) {
   const t = useT();
   const colors = useColors();
   return (
     <View style={styles.bar}>
       <Icon name="reply" color={colors.accent} />
       <View style={styles.quote}>
-        <Quote quote={message} peerName={peerName} />
+        <Quote quote={message} author={author} />
       </View>
       <IconButton icon="close" label={t('Не отвечать')} onPress={onCancel} />
     </View>

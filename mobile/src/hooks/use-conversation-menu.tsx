@@ -12,7 +12,7 @@ interface OpenMenu {
 
 /** Окно, которое открывается из меню. */
 interface OpenDialog {
-  kind: 'folders' | 'delete';
+  kind: 'folders' | 'delete' | 'leave';
   conversation: Conversation;
 }
 
@@ -42,6 +42,16 @@ export function useConversationMenu() {
         icon: 'check',
         onSelect: () => client.markRead(conversation.id),
       });
+    }
+    // Из группы выходят, а удалить её у всех может создатель: это в её профиле
+    if (conversation.group) {
+      items.push({
+        label: t('Выйти из группы'),
+        icon: 'signOut',
+        danger: true,
+        onSelect: () => setDialog({ kind: 'leave', conversation }),
+      });
+      return items;
     }
     items.push({
       label: t('Удалить'),

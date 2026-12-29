@@ -8,6 +8,8 @@ interface Props {
   kind: 'checkbox' | 'radio';
   checked: boolean;
   label: string;
+  /** Мелко справа */
+  note?: string;
   /** Например, аватар между отметкой и надписью */
   leading?: ReactNode;
   disabled?: boolean;
@@ -19,6 +21,7 @@ export function Option({
   kind,
   checked,
   label,
+  note,
   leading,
   disabled,
   onPress,
@@ -52,6 +55,16 @@ export function Option({
       </View>
       {leading}
       <Label style={styles.label}>{label}</Label>
+      {note && (
+        <Label
+          size={14}
+          numberOfLines={1}
+          color={colors.hint}
+          style={styles.note}
+        >
+          {note}
+        </Label>
+      )}
     </Pressable>
   );
 }
@@ -83,4 +96,5 @@ const useStyles = createStyles((colors) => ({
     backgroundColor: colors.blue,
   },
   label: { flex: 1 },
+  note: { maxWidth: '40%' },
 }));

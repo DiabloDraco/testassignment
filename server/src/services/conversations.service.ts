@@ -1,23 +1,40 @@
 import { col, fn, Op, QueryTypes, type Sequelize } from 'sequelize';
 import { Conversation, Message, Participant, User } from '../models/index.js';
 import type { ClearConversationDto } from '../schemas/conversations.schema.js';
-import { notFound } from '../utils/http-error.js';
+import { badRequest, notFound } from '../utils/http-error.js';
 import {
   type MessageView,
-  quoteFor,
   toMessage,
+  withDetails,
 } from '../utils/message-view.js';
 import type { AttachmentsService } from './attachments.service.js';
-import type { PublicUser, UsersService } from './users.service.js';
+import {
+  avatarUrl,
+  type PublicUser,
+  type UsersService,
+} from './users.service.js';
+
+export interface GroupView {
+  /** Создатель. null, если его аккаунта больше нет */
+  ownerId: string | null;
+  /** От давних к новым */
+  members: PublicUser[];
+}
 
 export interface ConversationView {
   id: string;
   /** «Избранное»: диалог с самим собой */
   saved: boolean;
+  /**
+   * С кем диалог. У группы здесь её название и фото: так её покажут
+   * и приложения, которые о группах не знают
+   */
   peer: PublicUser;
+  /** null у личных диалогов */
+  group: GroupView | null;
   lastMessage: MessageView | null;
   unreadCount: number;
-  /** До какого сообщения дочитал собеседник: для галочек «прочитано» */
+  /** До какого сообщения дочитал собеседник, а в группе хоть кто-нибудь */
   peerLastReadId: number;
 }
 
@@ -28,6 +45,15 @@ const FAVORITES_PEER = {
   online: false,
   lastSeenAt: null,
 };
+
+const groupAsPeer = ({ id, name, avatarId }: Conversation): PublicUser => ({
+  id,
+  username: '',
+  displayName: name ?? '',
+  avatarUrl: avatarUrl(avatarId),
+  online: false,
+  lastSeenAt: null,
+});
 
 function partition<T>(items: T[], matches: (item: T) => boolean): [T[], T[]] {
   const yes: T[] = [];
@@ -44,12 +70,26 @@ export class ConversationsService {
     private readonly attachments: AttachmentsService,
   ) {}
 
-  /** Диалоги, в которых уже есть сообщения, от свежих к старым. */
+  /** Группы и диалоги, в которых уже есть сообщения, от свежих к старым. */
   async listConversations(userId: string): Promise<ConversationView[]> {
     const views = await this.queryConversations(userId);
     return views
-      .filter((view) => view.lastMessage)
-      .sort((a, b) => b.lastMessage!.id - a.lastMessage!.id);
+      .filter((view) => view.lastMessage || view.group)
+      .sort((a, b) => (b.lastMessage?.id ?? 0) - (a.lastMessage?.id ?? 0));
+  }
+
+  /** Как группа выглядит сейчас: одинаково для всех участников. */
+  async describeGroup(id: string) {
+    const [group, participants] = await Promise.all([
+      Conversation.findByPk(id, { rejectOnEmpty: true }),
+      this.findParticipants([id]),
+    ]);
+    return {
+      conversationId: id,
+      name: group.name ?? '',
+      avatarUrl: avatarUrl(group.avatarId),
+      ...this.toGroup(group, participants),
+    };
   }
 
   async getConversation(userId: string, id: string): Promise<ConversationView> {
@@ -96,6 +136,13 @@ export class ConversationsService {
     { conversationId, forEveryone }: ClearConversationDto,
   ): Promise<{ recipients: string[] }> {
     const participants = await this.participantIds(userId, conversationId);
+    if (
+      await Conversation.count({
+        where: { id: conversationId, directKey: null },
+      })
+    ) {
+      throw badRequest('Из группы можно только выйти');
+    }
     const fileIds = await this.db.transaction(async (transaction) => {
       const messages = await Message.findAll({
         attributes: ['id', 'attachment', 'hiddenFor'],
@@ -126,16 +173,7 @@ export class ConversationsService {
         where: { id: erased.map(({ id }) => id) },
         transaction,
       });
-      const files = new Map(
-        erased.flatMap(({ attachment }) =>
-          attachment ? [[attachment.url, attachment]] : [],
-        ),
-      );
-      const released: (string | null)[] = [];
-      for (const file of files.values()) {
-        released.push(await this.attachments.release(transaction, file));
-      }
-      return released.filter((id) => id !== null);
+      return this.attachments.releaseAll(transaction, erased);
     });
     await Promise.all(fileIds.map((id) => this.attachments.removeFile(id)));
     return { recipients: forEveryone ? participants : [userId] };
@@ -166,7 +204,7 @@ export class ConversationsService {
     return { lastReadId: Number(lastReadMessageId), recipients };
   }
 
-  /** Участники диалога. Чужой диалог выглядит так же, как несуществующий. */
+  /** Участники диалога или группы. Чужой диалог выглядит так же, как несуществующий. */
   async participantIds(
     userId: string,
     conversationId: string,
@@ -190,7 +228,8 @@ export class ConversationsService {
       `SELECT mine.conversation_id AS id,
               (SELECT COUNT(*)::int FROM messages m
                 WHERE m.conversation_id = mine.conversation_id
-                  AND m.id > mine.last_read_message_id
+                  AND m.id > GREATEST(mine.last_read_message_id,
+                                  mine.joined_message_id)
                   AND m.sender_id <> $1
                   AND $1 <> ALL (m.hidden_for)) AS "unreadCount",
               (SELECT m.id FROM messages m
@@ -202,37 +241,69 @@ export class ConversationsService {
          AND ($2::uuid IS NULL OR mine.conversation_id = $2)`,
       { bind: [userId, conversationId], type: QueryTypes.SELECT },
     );
-    const [participants, messages] = await Promise.all([
-      Participant.findAll({
-        where: { conversationId: summaries.map(({ id }) => id) },
-        include: { model: User, as: 'user', required: true },
-      }),
+    const ids = summaries.map(({ id }) => id);
+    const [conversations, participants, messages] = await Promise.all([
+      Conversation.findAll({ where: { id: ids } }),
+      this.findParticipants(ids),
       Message.findAll({
         where: {
           id: summaries.flatMap(({ lastMessageId }) => lastMessageId ?? []),
         },
-        include: quoteFor(userId),
+        include: withDetails(userId),
       }),
     ]);
     const lastMessages = new Map(messages.map((item) => [item.id, item]));
 
-    return summaries.map(({ id, unreadCount, lastMessageId }) => {
-      const members = participants.filter((item) => item.conversationId === id);
-      const theirs = members.find((member) => member.userId !== userId);
-      const saved = !theirs;
-      const peer = this.users.toPublic((theirs ?? members[0]).user!);
+    const byId = new Map(conversations.map((item) => [item.id, item]));
+    const membersOf = Map.groupBy(participants, (item) => item.conversationId);
+
+    return summaries.flatMap(({ id, unreadCount, lastMessageId }) => {
+      const conversation = byId.get(id);
+      const members = membersOf.get(id);
+      // Пока читали, группу могли удалить
+      if (!conversation || !members) return [];
+      const others = members.filter((member) => member.userId !== userId);
+      const isGroup = conversation.directKey === null;
+      const saved = !isGroup && others.length === 0;
       const last = lastMessageId && lastMessages.get(lastMessageId);
       return {
         id,
         saved,
-        peer: saved ? { ...peer, ...FAVORITES_PEER } : peer,
+        peer: isGroup
+          ? groupAsPeer(conversation)
+          : {
+              ...this.users.toPublic((others[0] ?? members[0]).user!),
+              ...(saved && FAVORITES_PEER),
+            },
+        group: isGroup ? this.toGroup(conversation, members) : null,
         lastMessage: last ? toMessage(last) : null,
         unreadCount,
         // Своё сообщение себе прочитано сразу
         peerLastReadId: saved
           ? Number.MAX_SAFE_INTEGER
-          : Number(theirs.lastReadMessageId),
+          : Math.max(
+              0,
+              ...others.map((member) => Number(member.lastReadMessageId)),
+            ),
       };
     });
+  }
+
+  private findParticipants(conversationId: string[]): Promise<Participant[]> {
+    return Participant.findAll({
+      where: { conversationId },
+      include: { model: User, as: 'user', required: true },
+      order: ['joinedMessageId', 'userId'],
+    });
+  }
+
+  private toGroup(
+    { ownerId }: Conversation,
+    participants: Participant[],
+  ): GroupView {
+    return {
+      ownerId,
+      members: participants.map(({ user }) => this.users.toPublic(user!)),
+    };
   }
 }

@@ -6,6 +6,7 @@ import {
 import { StyleSheet, View } from 'react-native';
 import { useT } from '@/stores/settings-store';
 import { createStyles, useColors } from '@/theme/use-theme';
+import { GroupInfo } from '../groups/GroupInfo';
 import { PeerStatus } from '../thread/PeerStatus';
 import { ConversationAvatar } from '../ui/ConversationAvatar';
 import { Label } from '../ui/Label';
@@ -37,7 +38,10 @@ export function ProfileCard({ conversation, group, onGroup }: Props) {
         </Label>
         <PeerStatus conversation={conversation} />
       </View>
-      {!saved && (
+      {conversation.group && (
+        <GroupInfo conversation={conversation} group={conversation.group} />
+      )}
+      {!saved && !conversation.group && (
         <View style={styles.info}>
           <Label size={14} color={colors.hint}>
             {t('Логин')}

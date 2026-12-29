@@ -150,6 +150,24 @@ export class AttachmentsService {
     return attachment.id;
   }
 
+  /** То же для всех файлов из стёртых сообщений. */
+  async releaseAll(
+    transaction: Transaction,
+    messages: Pick<Message, 'attachment'>[],
+  ): Promise<string[]> {
+    const files = new Map(
+      messages.flatMap(({ attachment }) =>
+        attachment ? [[attachment.url, attachment]] : [],
+      ),
+    );
+    const released: string[] = [];
+    for (const file of files.values()) {
+      const id = await this.release(transaction, file);
+      if (id) released.push(id);
+    }
+    return released;
+  }
+
   removeFile(id: string): Promise<void> {
     return rm(join(this.directory, id), { force: true });
   }

@@ -7,6 +7,7 @@ import type {
   Conversation,
   Folder,
   FolderDraft,
+  Group,
   HistoryPage,
   Message,
   PendingMessage,
@@ -27,10 +28,17 @@ export interface ChatState {
   conversations: Conversation[] | null;
   /** Открытые диалоги. Нет ключа: история ещё не загружена */
   threads: Record<string, Thread>;
-  /** id диалогов, где собеседник сейчас печатает */
-  typing: Record<string, boolean>;
+  /** Кто сейчас печатает: id людей по id диалога */
+  typing: Record<string, string[]>;
   folders: Folder[];
   error: string | null;
+}
+
+/** Как теперь выглядит группа */
+interface GroupUpdate extends Group {
+  conversationId: string;
+  name: string;
+  avatarUrl: string | null;
 }
 
 type Failure = { ok: false; error: string };
@@ -43,6 +51,7 @@ interface ServerEvents {
     messageId: number;
   }) => void;
   'conversation:deleted': (event: { conversationId: string }) => void;
+  'group:updated': (group: GroupUpdate) => void;
   'message:read': (event: {
     conversationId: string;
     userId: string;
@@ -176,6 +185,7 @@ export class ChatClient {
     this.socket.on('conversation:deleted', (event) =>
       this.removeConversation(event.conversationId),
     );
+    this.socket.on('group:updated', (group) => this.applyGroup(group));
     this.socket.on('message:read', (event) => this.applyRead(event));
     this.socket.on('presence', (event) => this.applyPresence(event));
     this.socket.on('typing', (event) => this.applyTyping(event));
@@ -219,6 +229,11 @@ export class ChatClient {
         ),
       );
       const known = new Set(loaded.map((c) => c.id));
+      // Группу сервер отдаёт и пустую. Нет в списке: из неё исключили или её
+      // удалили, пока не было связи
+      before
+        .filter((c) => c.group && !known.has(c.id))
+        .forEach((c) => this.removeConversation(c.id));
       // Диалог без сообщений сервер в списке не отдаёт: его только что начали
       // или всё в нём удалили, пока не было связи
       const drafts = (this.state.conversations ?? [])
@@ -280,6 +295,57 @@ export class ChatClient {
     const conversation = await this.api.openDirect(userId);
     this.upsertConversation(conversation);
     return conversation.id;
+  }
+
+  async createGroup(name: string, userIds: string[]): Promise<string> {
+    const conversation = await this.api.createGroup(name, userIds);
+    this.upsertConversation(conversation);
+    return conversation.id;
+  }
+
+  // Что изменилось в группе, ниже расскажут события: они приходят всем участникам
+  // и на все устройства. Ответ нужен, только если сокет сейчас не на связи
+
+  async renameGroup(id: string, name: string): Promise<void> {
+    this.applyGroupReply(await this.api.renameGroup(id, name));
+  }
+
+  async setGroupAvatar(id: string, file: Blob): Promise<void> {
+    this.applyGroupReply(await this.api.setGroupAvatar(id, file));
+  }
+
+  async removeGroupAvatar(id: string): Promise<void> {
+    this.applyGroupReply(await this.api.removeGroupAvatar(id));
+  }
+
+  async addMembers(id: string, userIds: string[]): Promise<void> {
+    this.applyGroupReply(await this.api.addMembers(id, userIds));
+  }
+
+  async removeMember(id: string, userId: string): Promise<void> {
+    await this.api.removeMember(id, userId);
+    this.patchConversation(id, (c) =>
+      c.group
+        ? {
+            ...c,
+            group: {
+              ...c.group,
+              members: c.group.members.filter((item) => item.id !== userId),
+            },
+          }
+        : c,
+    );
+  }
+
+  async leaveGroup(id: string): Promise<void> {
+    await this.api.removeMember(id, this.userId);
+    this.removeConversation(id);
+  }
+
+  /** Удаляет группу у всех. Может только создатель. */
+  async removeGroup(id: string): Promise<void> {
+    await this.api.removeGroup(id);
+    this.removeConversation(id);
   }
 
   /** «Избранное»: сервер создаст его при первом обращении. */
@@ -491,7 +557,7 @@ export class ChatClient {
     if (this.deleted.has(message.id)) return;
 
     const incoming = message.senderId !== this.userId;
-    if (incoming) this.setTyping(id, false);
+    if (incoming) this.setTyping(id, message.senderId, false);
 
     const conversation = this.conversation(id);
     if (!conversation) {
@@ -538,7 +604,9 @@ export class ChatClient {
     for (const message of this.state.threads[id]?.messages ?? []) {
       if (message.id === null) this.cancel(message);
     }
-    this.setTyping(id, false);
+    this.state.typing[id]?.forEach((userId) =>
+      this.setTyping(id, userId, false),
+    );
     const { [id]: _, ...threads } = this.state.threads;
     this.set({
       threads,
@@ -554,7 +622,12 @@ export class ChatClient {
   }): void {
     this.patchConversation(event.conversationId, (conversation) => {
       if (event.userId !== this.userId) {
-        return { ...conversation, peerLastReadId: event.messageId };
+        // В группе читают по-разному: галочки ставит тот, кто ушёл дальше всех
+        const peerLastReadId = Math.max(
+          conversation.peerLastReadId,
+          event.messageId,
+        );
+        return { ...conversation, peerLastReadId };
       }
       // Прочитали на другом своём устройстве
       const readAll = (conversation.lastMessage?.id ?? 0) <= event.messageId;
@@ -567,33 +640,41 @@ export class ChatClient {
     online: boolean;
     lastSeenAt: string | null;
   }): void {
-    const target = this.state.conversations?.find(
-      (c) => c.peer.id === event.userId && !c.saved,
-    );
-    if (!target) return;
-    this.patchConversation(target.id, (conversation) => ({
-      ...conversation,
-      peer: {
-        ...conversation.peer,
-        online: event.online,
-        lastSeenAt: event.lastSeenAt ?? conversation.peer.lastSeenAt,
-      },
+    const { userId, online, lastSeenAt } = event;
+    this.patchUser(userId, (user) => ({
+      ...user,
+      online,
+      lastSeenAt: lastSeenAt ?? user.lastSeenAt,
     }));
-    if (!event.online) this.setTyping(target.id, false);
+    if (online) return;
+    for (const id of Object.keys(this.state.typing)) {
+      this.setTyping(id, userId, false);
+    }
   }
 
   private applyProfile(user: User): void {
-    if (user.id === this.userId) {
-      this.onProfile?.(user);
-      return;
-    }
-    const target = this.state.conversations?.find((c) => c.peer.id === user.id);
-    if (!target) return;
+    if (user.id === this.userId) this.onProfile?.(user);
     const { displayName, avatarUrl } = user;
-    this.patchConversation(target.id, (conversation) => ({
+    this.patchUser(user.id, (known) => ({ ...known, displayName, avatarUrl }));
+  }
+
+  private applyGroup(update: GroupUpdate): void {
+    const { conversationId, name, avatarUrl, ownerId, members } = update;
+    this.patchConversation(conversationId, (conversation) => ({
       ...conversation,
-      peer: { ...conversation.peer, displayName, avatarUrl },
+      peer: { ...conversation.peer, displayName: name, avatarUrl },
+      group: { ownerId, members },
     }));
+  }
+
+  private applyGroupReply({ id, peer, group }: Conversation): void {
+    if (!group) return;
+    this.applyGroup({
+      conversationId: id,
+      name: peer.displayName,
+      avatarUrl: peer.avatarUrl,
+      ...group,
+    });
   }
 
   private applyTyping(event: {
@@ -602,7 +683,7 @@ export class ChatClient {
     typing: boolean;
   }): void {
     if (event.userId !== this.userId)
-      this.setTyping(event.conversationId, event.typing);
+      this.setTyping(event.conversationId, event.userId, event.typing);
   }
 
   // --- внутреннее ---
@@ -689,12 +770,15 @@ export class ChatClient {
       clientId: createId(),
       conversationId,
       senderId: this.userId,
+      // Своё имя под сообщением не пишем
+      senderName: '',
       text,
       attachment: draft
         ? { ...draft.info, size: draft.file.size, url: draft.previewUrl }
         : null,
       forwardedFrom: null,
       replyTo: replyTo ?? null,
+      event: null,
       draft,
       createdAt: new Date().toISOString(),
     };
@@ -735,19 +819,24 @@ export class ChatClient {
     });
   }
 
-  private setTyping(id: string, typing: boolean): void {
-    clearTimeout(this.typingTimers.get(id));
-    this.typingTimers.delete(id);
+  private setTyping(id: string, userId: string, typing: boolean): void {
+    const key = `${id}:${userId}`;
+    clearTimeout(this.typingTimers.get(key));
+    this.typingTimers.delete(key);
     if (typing) {
       // Если собеседник пропал, не показываем «печатает» вечно
       this.typingTimers.set(
-        id,
-        setTimeout(() => this.setTyping(id, false), TYPING_EXPIRES_MS),
+        key,
+        setTimeout(() => this.setTyping(id, userId, false), TYPING_EXPIRES_MS),
       );
     }
-    if (Boolean(this.state.typing[id]) !== typing) {
-      this.set({ typing: { ...this.state.typing, [id]: typing } });
-    }
+    const { [id]: current = [], ...others } = this.state.typing;
+    if (current.includes(userId) === typing) return;
+    const next = typing
+      ? [...current, userId]
+      : current.filter((item) => item !== userId);
+    // Никто не печатает: ключа нет
+    this.set({ typing: next.length ? { ...others, [id]: next } : others });
   }
 
   /**
@@ -782,6 +871,23 @@ export class ChatClient {
     this.set({
       conversations: conversations.map((c) => (c.id === id ? patch(c) : c)),
     });
+  }
+
+  /** Человек может быть и собеседником, и участником сразу нескольких групп. */
+  private patchUser(userId: string, patch: (user: User) => User): void {
+    const { conversations } = this.state;
+    const next = conversations?.map((c) => {
+      if (c.peer.id === userId && !c.saved)
+        return { ...c, peer: patch(c.peer) };
+      if (!c.group?.members.some(({ id }) => id === userId)) return c;
+      const members = c.group.members.map((member) =>
+        member.id === userId ? patch(member) : member,
+      );
+      return { ...c, group: { ...c.group, members } };
+    });
+    if (next?.some((c, index) => c !== conversations![index])) {
+      this.set({ conversations: next });
+    }
   }
 
   private setThread(id: string, thread: Thread): void {

@@ -1,6 +1,7 @@
 import { Sequelize } from 'sequelize';
 import { initModels } from '../models/index.js';
 import type { Cipher } from '../utils/cipher.js';
+import { upgradeTables } from './upgrade.js';
 
 /** Подключается к базе и создаёт по моделям таблицы, которых в ней ещё нет. */
 export async function openDatabase(
@@ -15,6 +16,7 @@ export async function openDatabase(
     define: { underscored: true, timestamps: false },
   });
   initModels(db, cipher);
+  await upgradeTables(db);
   // Без force и alter: готовые таблицы и данные в них sync не меняет
   await db.sync();
   return db;

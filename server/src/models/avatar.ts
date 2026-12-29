@@ -14,7 +14,9 @@ export class Avatar extends Model<
   InferCreationAttributes<Avatar>
 > {
   declare id: CreationOptional<string>;
-  declare userId: string;
+  /** Чьё фото: человека или группы */
+  declare userId: CreationOptional<string | null>;
+  declare conversationId: CreationOptional<string | null>;
   declare type: string;
   declare data: Buffer;
 }
@@ -27,7 +29,8 @@ export function initAvatar(sequelize: Sequelize): void {
         primaryKey: true,
         defaultValue: literal('gen_random_uuid()'),
       },
-      userId: { type: DataTypes.UUID, allowNull: false, unique: true },
+      userId: { type: DataTypes.UUID, unique: true },
+      conversationId: { type: DataTypes.UUID, unique: true },
       type: { type: DataTypes.STRING(20), allowNull: false },
       data: { type: DataTypes.BLOB, allowNull: false },
     },

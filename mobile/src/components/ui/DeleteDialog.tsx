@@ -1,6 +1,7 @@
-import type { Conversation } from '@chat/shared';
+import { canDeleteForAll, type Conversation, type Message } from '@chat/shared';
 import { useState } from 'react';
 import { useAction } from '@/hooks/use-action';
+import { useChat } from '@/stores/chat-store';
 import { useT } from '@/stores/settings-store';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
@@ -13,6 +14,8 @@ interface Props {
   /** Чем это кончится. Для «Избранного» есть своё пояснение */
   note?: string;
   conversation: Conversation;
+  /** Нет сообщения: удаляем весь диалог */
+  message?: Message;
   onDelete: (forEveryone: boolean) => Promise<void>;
   onClose: () => void;
 }
@@ -21,11 +24,16 @@ interface Props {
 export function DeleteDialog({
   title,
   note,
-  conversation: { saved, peer },
+  conversation,
+  message,
   onDelete,
   onClose,
 }: Props) {
   const t = useT();
+  const { me } = useChat();
+  const { saved, peer, group } = conversation;
+  const canAsk =
+    !saved && (!message || canDeleteForAll(conversation, message, me.id));
   const [forEveryone, setForEveryone] = useState(false);
   const { busy, error, run } = useAction();
   const text = note ?? (saved ? t('Вернуть его будет нельзя.') : null);
@@ -52,13 +60,17 @@ export function DeleteDialog({
       }
     >
       {text && <Label>{text}</Label>}
-      {!saved && (
+      {canAsk && (
         <Option
           kind="checkbox"
           checked={forEveryone}
-          label={t('Удалить также у собеседника ({name})', {
-            name: peer.displayName,
-          })}
+          label={
+            group
+              ? t('Удалить у всех')
+              : t('Удалить также у собеседника ({name})', {
+                  name: peer.displayName,
+                })
+          }
           onPress={() => setForEveryone(!forEveryone)}
         />
       )}

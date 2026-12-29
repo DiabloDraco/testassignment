@@ -1,3 +1,4 @@
+import { eventText } from './groups';
 import { getLanguage, type Language, t } from './i18n';
 import type { Conversation, Message } from './types';
 
@@ -91,7 +92,10 @@ export function formatSize(bytes: number): string {
 export function messagePreview({
   text,
   attachment,
-}: Pick<Message, 'text' | 'attachment'>): string {
+  event,
+}: Pick<Message, 'text' | 'attachment'> &
+  Partial<Pick<Message, 'event'>>): string {
+  if (event) return eventText(event) ?? text;
   if (!attachment) return text;
   const label = {
     image: t('Фото'),

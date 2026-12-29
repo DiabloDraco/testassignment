@@ -11,7 +11,9 @@ import {
 } from 'sequelize';
 import type { AttachmentView } from '../schemas/attachments.schema.js';
 import type { Cipher } from '../utils/cipher.js';
-import { encryptedText, encryptedView } from './encrypted.js';
+import type { GroupEvent } from '../utils/group-event.js';
+import { encryptedJson, encryptedText, encryptedView } from './encrypted.js';
+import type { User } from './user.js';
 
 export class Message extends Model<
   InferAttributes<Message>,
@@ -24,13 +26,16 @@ export class Message extends Model<
   declare clientId: string;
   declare text: string;
   /** Копия описания файла: история обходится без лишнего JOIN */
-  declare attachment: AttachmentView | null;
+  declare attachment: CreationOptional<AttachmentView | null>;
   /** Имя автора на момент пересылки: копия не меняется вместе с ним */
-  declare forwardedFrom: string | null;
-  declare replyToId: string | null;
+  declare forwardedFrom: CreationOptional<string | null>;
+  declare replyToId: CreationOptional<string | null>;
+  /** Не сообщение, а запись о том, что случилось с группой */
+  declare event: CreationOptional<GroupEvent | null>;
   /** Кто удалил сообщение только у себя. Удалённое у всех стирается совсем */
   declare hiddenFor: CreationOptional<string[]>;
   declare createdAt: CreationOptional<Date>;
+  declare sender?: NonAttribute<User>;
   declare replyTo?: NonAttribute<Message | null>;
 }
 
@@ -66,6 +71,7 @@ export function initMessage(sequelize: Sequelize, cipher: Cipher): void {
       },
       forwardedFrom: DataTypes.STRING(48),
       replyToId: DataTypes.BIGINT,
+      event: { type: DataTypes.TEXT, ...encryptedJson(cipher, 'event') },
       hiddenFor: {
         type: DataTypes.ARRAY(DataTypes.UUID),
         allowNull: false,
