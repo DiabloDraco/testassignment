@@ -25,7 +25,7 @@ export async function upgradeTables(db: Sequelize): Promise<void> {
          ADD COLUMN avatar_id uuid,
          ADD COLUMN owner_id uuid REFERENCES users (id) ON DELETE SET NULL;
        ALTER TABLE conversation_participants
-         ADD COLUMN joined_message_id bigint NOT NULL DEFAULT 0;
+         ADD COLUMN joined_message_id bigint NOT NULL DEFAULT '0';
        ALTER TABLE messages ADD COLUMN event text;
        ALTER TABLE avatars
          ALTER COLUMN user_id DROP NOT NULL,
