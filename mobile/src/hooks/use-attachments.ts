@@ -7,6 +7,7 @@ import {
 } from '@/services/attachment-drafts';
 import { useChat } from '@/stores/chat-store';
 import { showNotice } from '@/stores/notice-store';
+import { errorText } from '@/utils/error-text';
 
 /** Выбор файлов для диалога: сначала показываем их, отправляем по кнопке. */
 export function useAttachments(conversationId: string) {
@@ -14,8 +15,8 @@ export function useAttachments(conversationId: string) {
   const [prepared, setPrepared] = useState<PreparedFiles | null>(null);
 
   const pick = (choose: () => Promise<PreparedFiles | null>) =>
-    void choose().then(setPrepared, (error: Error) =>
-      showNotice(error.message),
+    void choose().then(setPrepared, (error: unknown) =>
+      showNotice(errorText(error)),
     );
 
   return {

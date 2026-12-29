@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useChat } from '@/stores/chat-store';
 import { showNotice } from '@/stores/notice-store';
+import { errorText } from '@/utils/error-text';
 
 /** Переход в «Избранное». open вернёт false, если открыть не вышло. */
 export function useOpenSaved() {
@@ -16,7 +17,7 @@ export function useOpenSaved() {
       router.push({ pathname: '/chat/[id]', params: { id } });
       return true;
     } catch (error) {
-      showNotice((error as Error).message);
+      showNotice(errorText(error));
       return false;
     } finally {
       setBusy(false);

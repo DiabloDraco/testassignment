@@ -6,6 +6,7 @@ import {
 } from '@chat/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { useChat, useChatState } from '@/stores/chat-store';
+import { errorText } from '@/utils/error-text';
 
 export type SharedMessage = Message & { attachment: Attachment };
 
@@ -38,7 +39,7 @@ export function useSharedAttachments(
           setLoaded((current) => [...page.messages, ...current]);
           setHasMore(page.hasMore);
         })
-        .catch((reason: Error) => setError(reason.message))
+        .catch((reason: unknown) => setError(errorText(reason)))
         .finally(() => setLoading(false)),
     [client, conversationId, group],
   );

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   type LayoutRectangle,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   useWindowDimensions,
@@ -39,6 +40,13 @@ export function ContextMenu({ x, y, items, onClose }: Props) {
   const insets = useSafeAreaInsets();
   // Пока размер неизвестен, меню невидимо: иначе оно мелькнуло бы не на месте
   const [size, setSize] = useState<LayoutRectangle | null>(null);
+  const [chosen, setChosen] = useState<MenuItem | null>(null);
+  const choose = (item: MenuItem) => {
+    // iPhone не покажет новое окно, пока закрывается это: ждём onDismiss
+    if (Platform.OS === 'ios') return setChosen((current) => current ?? item);
+    onClose();
+    item.onSelect();
+  };
   const clamp = (value: number, min: number, max: number) =>
     Math.max(min, Math.min(value, max));
 
@@ -54,11 +62,16 @@ export function ContextMenu({ x, y, items, onClose }: Props) {
   return (
     <Modal
       transparent
-      visible
+      visible={!chosen}
       animationType="fade"
       statusBarTranslucent
       navigationBarTranslucent
       onRequestClose={onClose}
+      onDismiss={() => {
+        if (!chosen) return;
+        onClose();
+        chosen.onSelect();
+      }}
     >
       <Pressable
         accessibilityRole="button"
@@ -71,24 +84,24 @@ export function ContextMenu({ x, y, items, onClose }: Props) {
         onLayout={(event) => setSize(event.nativeEvent.layout)}
         style={[styles.menu, position ?? styles.hidden]}
       >
-        {items.map(({ label, icon, danger, onSelect }) => (
+        {items.map((item) => (
           <Pressable
-            key={label}
+            key={item.label}
             accessibilityRole="menuitem"
             android_ripple={{ color: colors.line }}
             style={styles.item}
-            onPress={() => {
-              onClose();
-              onSelect();
-            }}
+            onPress={() => choose(item)}
           >
             <Icon
-              name={icon}
+              name={item.icon}
               size={22}
-              color={danger ? colors.danger : colors.hint}
+              color={item.danger ? colors.danger : colors.hint}
             />
-            <Label weight="500" color={danger ? colors.danger : colors.text}>
-              {label}
+            <Label
+              weight="500"
+              color={item.danger ? colors.danger : colors.text}
+            >
+              {item.label}
             </Label>
           </Pressable>
         ))}

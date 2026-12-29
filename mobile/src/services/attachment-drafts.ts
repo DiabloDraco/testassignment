@@ -7,10 +7,13 @@ import {
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
+import { Platform } from 'react-native';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
 const MAX_FILES = 20;
+/** Столько iPhone убирает с экрана окно выбора */
+const PICKER_CLOSE_MS = 600;
 
 export interface PreparedFiles {
   drafts: AttachmentDraft[];
@@ -43,24 +46,46 @@ export function createDraft(
   };
 }
 
+/**
+ * Открывает системный выбор и ждёт, пока он уйдёт с экрана. Иначе iPhone молча
+ * не покажет окно, в котором подписывают и отправляют выбранное.
+ */
+async function choose<T>(open: () => Promise<T>): Promise<T> {
+  let result: T;
+  try {
+    result = await open();
+  } catch (error) {
+    throw new Error(t('Не удалось открыть выбор файлов. Попробуйте ещё раз'), {
+      cause: error,
+    });
+  }
+  if (Platform.OS === 'ios')
+    await new Promise((resolve) => setTimeout(resolve, PICKER_CLOSE_MS));
+  return result;
+}
+
 /** null, если человек передумал выбирать. */
 export async function pickMedia(): Promise<PreparedFiles | null> {
-  const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ['images', 'videos'],
-    allowsMultipleSelection: true,
-    selectionLimit: MAX_FILES,
-    // iPhone иначе отдаст HEIC и HEVC, а их открывают не везде
-    preferredAssetRepresentationMode:
-      ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
-  });
+  const result = await choose(() =>
+    ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images', 'videos'],
+      allowsMultipleSelection: true,
+      selectionLimit: MAX_FILES,
+      // iPhone иначе отдаст HEIC и HEVC, а их открывают не везде
+      preferredAssetRepresentationMode:
+        ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+    }),
+  );
   return result.canceled ? null : prepare(result.assets.map(describeMedia));
 }
 
 export async function pickFiles(): Promise<PreparedFiles | null> {
-  const result = await DocumentPicker.getDocumentAsync({
-    multiple: true,
-    copyToCacheDirectory: true,
-  });
+  const result = await choose(() =>
+    DocumentPicker.getDocumentAsync({
+      multiple: true,
+      copyToCacheDirectory: true,
+    }),
+  );
   if (result.canceled) return null;
   return prepare(
     result.assets.map(({ uri, name, mimeType }) => ({

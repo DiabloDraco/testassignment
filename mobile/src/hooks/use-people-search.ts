@@ -2,6 +2,7 @@ import type { User } from '@chat/shared';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useChat } from '@/stores/chat-store';
+import { errorText } from '@/utils/error-text';
 
 const SEARCH_DELAY_MS = 250;
 
@@ -20,7 +21,7 @@ export function usePeople(query: string) {
         setPeople(found);
         setError(null);
       } catch (reason) {
-        if (!outdated) setError((reason as Error).message);
+        if (!outdated) setError(errorText(reason));
       }
     }, SEARCH_DELAY_MS);
     return () => {
@@ -44,7 +45,7 @@ export function useOpenDialog(onPicked?: () => void) {
       onPicked?.();
       router.push({ pathname: '/chat/[id]', params: { id } });
     } catch (reason) {
-      setError((reason as Error).message);
+      setError(errorText(reason));
     }
   };
 

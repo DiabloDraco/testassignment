@@ -492,6 +492,11 @@ export const dictionary = {
     'Could not upload the file',
   ],
   'К последним сообщениям': ['Oxirgi xabarlarga', 'To the latest messages'],
+  'Не удалось открыть выбор файлов. Попробуйте ещё раз': [
+    'Fayl tanlash oynasi ochilmadi. Qayta urinib ko‘ring',
+    'Could not open the file picker. Try again',
+  ],
+  'Перевернуть камеру': ['Kamerani almashtirish', 'Flip camera'],
   'Не удалось сохранить файл': [
     'Faylni saqlab bo‘lmadi',
     'Could not save the file',

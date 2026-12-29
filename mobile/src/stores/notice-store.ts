@@ -1,4 +1,5 @@
 import { createStore } from './create-store';
+import { errorText } from '@/utils/error-text';
 
 const NOTICE_MS = 2_500;
 
@@ -16,7 +17,7 @@ export function showNotice(text: string): void {
 export const report = (action: Promise<unknown>, done: string) =>
   void action.then(
     () => showNotice(done),
-    (error: Error) => showNotice(error.message),
+    (error: unknown) => showNotice(errorText(error)),
   );
 
 export const useNotice = () => store.useValue((notice) => notice);

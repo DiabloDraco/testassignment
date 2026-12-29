@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { errorText } from '@/utils/error-text';
 
 /** Запрос по нажатию: пока идёт, busy, а если не вышел, текст ошибки. */
 export function useAction() {
@@ -12,7 +13,7 @@ export function useAction() {
       await action();
       return true;
     } catch (reason) {
-      setError((reason as Error).message);
+      setError(errorText(reason));
       return false;
     } finally {
       setBusy(false);
