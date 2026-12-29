@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { View, type ViewInstance } from 'react-native';
 import { useT } from '@/stores/settings-store';
+import { menuPoint, type Point } from '@/utils/menu-point';
 import { ContextMenu } from '../ui/ContextMenu';
 import { IconButton } from '../ui/IconButton';
 
@@ -11,17 +13,20 @@ interface Props {
 /** Скрепка с выбором: показать как фото и видео или отправить файлом. */
 export function AttachButton({ onMedia, onFiles }: Props) {
   const t = useT();
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<Point | null>(null);
+  const button = useRef<ViewInstance>(null);
   return (
     <>
-      <IconButton
-        icon="clip"
-        label={t('Прикрепить')}
-        style={{ height: 54 }}
-        onPress={({ nativeEvent: { pageX, pageY } }) =>
-          setMenu({ x: pageX, y: pageY })
-        }
-      />
+      <View ref={button}>
+        <IconButton
+          icon="clip"
+          label={t('Прикрепить')}
+          style={{ height: 54 }}
+          onPress={async (event) =>
+            setMenu(await menuPoint(event, button.current))
+          }
+        />
+      </View>
       {menu && (
         <ContextMenu
           {...menu}

@@ -23,6 +23,7 @@ import { CirclePreview } from './CirclePreview';
 import { RecordButton } from './RecordButton';
 import { RecordingStatus } from './RecordingStatus';
 
+const MENU_CLOSE_MS = 350;
 const HINT_MS = 2_500;
 
 const HOLD_HINT: Record<RecordKind, Phrase> = {
@@ -88,7 +89,10 @@ export function Composer({
 
   // Выбрали «Ответить»: можно сразу писать
   useEffect(() => {
-    if (replyId) field.current?.focus();
+    if (!replyId) return;
+    // Пока закрывается окно меню, клавиатура не откроется
+    const timer = setTimeout(() => field.current?.focus(), MENU_CLOSE_MS);
+    return () => clearTimeout(timer);
   }, [replyId]);
 
   const send = () => {

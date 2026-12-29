@@ -3,10 +3,16 @@ import {
   type PendingMessage,
   type ThreadMessage,
 } from '@chat/shared';
-import { memo } from 'react';
-import { type GestureResponderEvent, Pressable, View } from 'react-native';
+import { memo, useRef } from 'react';
+import {
+  type GestureResponderEvent,
+  Pressable,
+  View,
+  type ViewInstance,
+} from 'react-native';
 import { useSettings, useT } from '@/stores/settings-store';
 import { createStyles, useColors } from '@/theme/use-theme';
+import { menuPoint, type Point } from '@/utils/menu-point';
 import { AttachmentContent } from '../attachments/AttachmentContent';
 import { Label } from '../ui/Label';
 import { BubbleTail } from './BubbleTail';
@@ -27,7 +33,7 @@ interface Props {
   onQuote: (id: number) => void;
   onRetry: (message: PendingMessage) => void;
   onCancel: (message: PendingMessage) => void;
-  onMenu: (message: ThreadMessage, event: GestureResponderEvent) => void;
+  onMenu: (message: ThreadMessage, point: Point) => void;
 }
 
 /** memo: новое сообщение не перерисовывает всю ленту. */
@@ -72,10 +78,13 @@ export const MessageBubble = memo(function MessageBubble({
     };
   const time = formatTime(message.createdAt);
   const ticks = mine && message.id !== null;
-  const openMenu = (event: GestureResponderEvent) => onMenu(message, event);
+  const row = useRef<ViewInstance>(null);
+  const openMenu = async (event: GestureResponderEvent) =>
+    onMenu(message, await menuPoint(event, row.current));
 
   return (
     <View
+      ref={row}
       style={[
         styles.row,
         { alignItems: mine ? 'flex-end' : 'flex-start' },

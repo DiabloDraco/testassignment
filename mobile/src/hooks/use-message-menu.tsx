@@ -1,16 +1,14 @@
 import { type Message, type ThreadMessage, t } from '@chat/shared';
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useState } from 'react';
-import type { GestureResponderEvent } from 'react-native';
 import type { MenuItem } from '@/components/ui/ContextMenu';
 import { useChat } from '@/stores/chat-store';
 import { report } from '@/stores/notice-store';
+import type { Point } from '@/utils/menu-point';
 import { download } from './use-download';
 
-interface OpenMenu {
+interface OpenMenu extends Point {
   message: ThreadMessage;
-  x: number;
-  y: number;
 }
 
 /** Окно, которое открывается из меню. */
@@ -29,8 +27,7 @@ export function useMessageMenu(
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
 
   const open = useCallback(
-    (message: ThreadMessage, { nativeEvent }: GestureResponderEvent) =>
-      setMenu({ message, x: nativeEvent.pageX, y: nativeEvent.pageY }),
+    (message: ThreadMessage, point: Point) => setMenu({ message, ...point }),
     [],
   );
 
