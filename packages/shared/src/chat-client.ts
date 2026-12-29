@@ -655,12 +655,20 @@ export class ChatClient {
     const abort = new AbortController();
     this.uploads.set(pending.clientId, abort);
     try {
-      const { id } = await this.api.uploadAttachment(
-        draft.file,
-        draft.info,
-        (progress) => this.patchPending(pending, { progress }),
-        abort.signal,
-      );
+      const send = () =>
+        this.api.uploadAttachment(
+          draft.file,
+          draft.info,
+          (progress) => this.patchPending(pending, { progress }),
+          abort.signal,
+        );
+      // Сервер закрывает соединение после простоя, а Android ещё шлёт файл в него.
+      // Такой обрыв лечит вторая попытка: она откроет новое соединение
+      const { id } = await send().catch((error: unknown) => {
+        const broken = error instanceof ApiError && error.status === 0;
+        if (!broken || abort.signal.aborted) throw error;
+        return send();
+      });
       this.patchPending(pending, { attachmentId: id, progress: 1 });
       // Отменили в тот миг, когда загрузка закончилась
       if (abort.signal.aborted) throw new Error(t('Отправка отменена'));

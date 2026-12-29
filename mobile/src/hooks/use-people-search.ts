@@ -1,0 +1,52 @@
+import type { User } from '@chat/shared';
+import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { useChat } from '@/stores/chat-store';
+
+const SEARCH_DELAY_MS = 250;
+
+/** Поиск людей с задержкой, чтобы не спрашивать сервер на каждую букву. */
+export function usePeople(query: string) {
+  const { client } = useChat();
+  const [people, setPeople] = useState<User[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let outdated = false;
+    const timer = setTimeout(async () => {
+      try {
+        const found = await client.searchUsers(query);
+        if (outdated) return;
+        setPeople(found);
+        setError(null);
+      } catch (reason) {
+        if (!outdated) setError((reason as Error).message);
+      }
+    }, SEARCH_DELAY_MS);
+    return () => {
+      outdated = true;
+      clearTimeout(timer);
+    };
+  }, [client, query]);
+
+  return { people, error, setError };
+}
+
+/** Поиск людей и переход в диалог с выбранным человеком. */
+export function usePeopleSearch(query: string, onPicked: () => void) {
+  const { client } = useChat();
+  const router = useRouter();
+  const { people, error, setError } = usePeople(query);
+
+  const openDialog = async (user: User) => {
+    try {
+      const id = await client.openDirect(user.id);
+      onPicked();
+      router.push({ pathname: '/chat/[id]', params: { id } });
+    } catch (reason) {
+      setError((reason as Error).message);
+    }
+  };
+
+  return { people, error, openDialog };
+}

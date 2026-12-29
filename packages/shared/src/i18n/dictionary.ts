@@ -28,6 +28,7 @@ export const dictionary = {
     'Suhbatni davom ettirish uchun login va parolni kiriting',
     'Enter your username and password to continue',
   ],
+  'Адрес сервера': ['Server manzili', 'Server address'],
   Имя: ['Ism', 'Name'],
   Логин: ['Login', 'Username'],
   Пароль: ['Parol', 'Password'],
@@ -110,6 +111,10 @@ export const dictionary = {
     'Suhbat ustida o‘ng tugmani bosing va “Jildga qo‘shish”ni tanlang',
     'Right-click a chat and choose “Add to Folder”',
   ],
+  'Нажмите на диалог и удерживайте, затем выберите «Добавить в папку»': [
+    'Suhbatni bosib turing, so‘ng «Jildga qo‘shish»ni tanlang',
+    'Press and hold a chat, then choose “Add to Folder”',
+  ],
   'Разложите диалоги по папкам, например «Работа» и «Семья». Папки появятся рядом со списком, видите их только вы.':
     [
       'Suhbatlarni jildlarga ajrating, masalan “Ish” va “Oila”. Jildlar ro‘yxat yonida ko‘rinadi, ularni faqat siz ko‘rasiz.',
@@ -174,6 +179,10 @@ export const dictionary = {
   'Оформление сохраняется только в этом браузере': [
     'Ko‘rinish faqat shu brauzerda saqlanadi',
     'Appearance is saved only in this browser',
+  ],
+  'Оформление сохраняется только на этом телефоне': [
+    'Ko‘rinish faqat shu telefonda saqlanadi',
+    'Appearance is saved only on this phone',
   ],
 
   // Переписка
@@ -331,6 +340,10 @@ export const dictionary = {
     'Mikrofonga ruxsat yo‘q. Brauzer sozlamalarida ruxsat bering',
     'No access to the microphone. Allow it in your browser settings',
   ],
+  'Нет доступа к микрофону. Разрешите его в настройках телефона': [
+    'Mikrofonga ruxsat yo‘q. Telefon sozlamalarida ruxsat bering',
+    'No microphone access. Allow it in your phone settings',
+  ],
   'Запись видео работает только по https или на localhost': [
     'Video yozish faqat https yoki localhost orqali ishlaydi',
     'Video recording works only over https or on localhost',
@@ -342,6 +355,10 @@ export const dictionary = {
   'Нет доступа к камере и микрофону. Разрешите его в настройках браузера': [
     'Kamera va mikrofonga ruxsat yo‘q. Brauzer sozlamalarida ruxsat bering',
     'No access to the camera and microphone. Allow it in your browser settings',
+  ],
+  'Нет доступа к камере и микрофону. Разрешите его в настройках телефона': [
+    'Kamera va mikrofonga ruxsat yo‘q. Telefon sozlamalarida ruxsat bering',
+    'No camera or microphone access. Allow it in your phone settings',
   ],
   Пауза: ['Pauza', 'Pause'],
   Перемотка: ['Vaqtni surish', 'Seek'],
@@ -396,6 +413,20 @@ export const dictionary = {
   'Не удалось загрузить файл': [
     'Faylni yuklab bo‘lmadi',
     'Could not upload the file',
+  ],
+  'К последним сообщениям': ['Oxirgi xabarlarga', 'To the latest messages'],
+  'Не удалось сохранить файл': [
+    'Faylni saqlab bo‘lmadi',
+    'Could not save the file',
+  ],
+  'Не удалось скачать файл': [
+    'Faylni yuklab olib bo‘lmadi',
+    'Could not download the file',
+  ],
+  'Файл сохранён': ['Fayl saqlandi', 'File saved'],
+  'На телефоне нет приложения для такого файла': [
+    'Telefonda bunday fayl uchun ilova yo‘q',
+    'No app on this phone can open this file',
   ],
   'Отправка отменена': ['Yuborish bekor qilindi', 'Sending canceled'],
 
