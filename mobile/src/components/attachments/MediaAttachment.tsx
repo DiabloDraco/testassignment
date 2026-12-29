@@ -4,6 +4,7 @@ import { type ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { attachmentSource } from '@/services/attachment-source';
 import { useT } from '@/stores/settings-store';
+import { useMessageMenuOpener } from '../thread/message-menu-context';
 import { Label } from '../ui/Label';
 import { RoundIcon } from '../ui/RoundIcon';
 import { MediaViewer } from './MediaViewer';
@@ -31,6 +32,7 @@ interface Props {
 
 export function MediaAttachment({ attachment, upload, tile }: Props) {
   const t = useT();
+  const onLongPress = useMessageMenuOpener();
   const [open, setOpen] = useState(false);
   const screen = useWindowDimensions();
   const size = tile
@@ -43,6 +45,7 @@ export function MediaAttachment({ attachment, upload, tile }: Props) {
       accessibilityRole="button"
       accessibilityLabel={video ? t('Смотреть видео') : t('Открыть фото')}
       onPress={() => setOpen(true)}
+      onLongPress={onLongPress}
       style={[styles.media, size]}
     >
       {video ? (

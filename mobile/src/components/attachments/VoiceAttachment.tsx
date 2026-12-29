@@ -6,6 +6,7 @@ import { useSeek } from '@/hooks/use-seek';
 import { useVoicePlayer } from '@/hooks/use-voice-player';
 import { useT } from '@/stores/settings-store';
 import { useColors } from '@/theme/use-theme';
+import { useMessageMenuOpener } from '../thread/message-menu-context';
 import { Label } from '../ui/Label';
 import { RoundIcon } from '../ui/RoundIcon';
 
@@ -21,12 +22,14 @@ interface Props {
 export function VoiceAttachment({ attachment, upload, mine }: Props) {
   const t = useT();
   const colors = useColors();
+  const onLongPress = useMessageMenuOpener();
   const player = useVoicePlayer(attachment);
   const { playing, time, duration } = player;
   const { share, seekProps } = useSeek({
     range: { min: 0, max: duration, step: 0.1 },
     value: time,
     onChange: player.seek,
+    onLongPress,
   });
   const levels = attachment.waveform?.length ? attachment.waveform : FLAT;
   const split = Math.round(levels.length * share);
@@ -39,6 +42,7 @@ export function VoiceAttachment({ attachment, upload, mine }: Props) {
           accessibilityRole="button"
           accessibilityLabel={playing ? t('Пауза') : t('Слушать голосовое')}
           onPress={player.toggle}
+          onLongPress={onLongPress}
         >
           <RoundIcon icon={playing ? 'pause' : 'play'} />
         </Pressable>

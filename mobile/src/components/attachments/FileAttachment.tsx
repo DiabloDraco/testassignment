@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useOpenFile } from '@/hooks/use-download';
 import { useColors } from '@/theme/use-theme';
+import { useMessageMenuOpener } from '../thread/message-menu-context';
 import { Label } from '../ui/Label';
 import { RoundIcon } from '../ui/RoundIcon';
 
@@ -13,12 +14,14 @@ interface Props {
 
 export function FileAttachment({ attachment, upload }: Props) {
   const colors = useColors();
+  const onLongPress = useMessageMenuOpener();
   const { busy, open } = useOpenFile(attachment);
   return (
     <Pressable
       accessibilityRole="button"
       disabled={busy || Boolean(upload)}
       onPress={() => void open()}
+      onLongPress={onLongPress}
       style={styles.file}
     >
       {upload || <FileIcon busy={busy} />}

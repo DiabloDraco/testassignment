@@ -19,6 +19,7 @@ import { AttachmentContent } from '../attachments/AttachmentContent';
 import { Avatar } from '../ui/Avatar';
 import { Label } from '../ui/Label';
 import { BubbleTail } from './BubbleTail';
+import { MessageMenuProvider } from './message-menu-context';
 import { Pill } from './Pill';
 import { Quote } from './Quote';
 import { Ticks } from './Ticks';
@@ -101,8 +102,12 @@ export const MessageBubble = memo(function MessageBubble({
     onMenu(message, await menuPoint(event, row.current));
 
   return (
-    <View
+    <Pressable
       ref={row}
+      // Мимо пузыря, но рядом: меню то же. Вслух читаем только сам пузырь
+      accessible={false}
+      onPress={openMenu}
+      onLongPress={openMenu}
       style={[
         styles.row,
         { alignItems: mine ? 'flex-end' : 'flex-start' },
@@ -156,6 +161,7 @@ export const MessageBubble = memo(function MessageBubble({
           <Pressable
             accessibilityRole="button"
             onPress={() => onQuote(replyTo.id)}
+            onLongPress={openMenu}
             style={[
               styles.quote,
               visual && styles.visualPart,
@@ -172,11 +178,13 @@ export const MessageBubble = memo(function MessageBubble({
         )}
         {attachment && (
           <View style={mediaCorners}>
-            <AttachmentContent
-              message={message}
-              mine={mine}
-              onCancel={() => message.id === null && onCancel(message)}
-            />
+            <MessageMenuProvider value={openMenu}>
+              <AttachmentContent
+                message={message}
+                mine={mine}
+                onCancel={() => message.id === null && onCancel(message)}
+              />
+            </MessageMenuProvider>
           </View>
         )}
         {text !== '' && (
@@ -220,7 +228,7 @@ export const MessageBubble = memo(function MessageBubble({
           <Pill onPress={() => onCancel(message)}>{t('Удалить')}</Pill>
         </View>
       )}
-    </View>
+    </Pressable>
   );
 });
 
