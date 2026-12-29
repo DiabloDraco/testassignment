@@ -173,7 +173,7 @@ export function Composer({
           <RecordButton
             key="record"
             kind={recordKind}
-            recording={recording}
+            active={recording || recorder.preparing}
             handlers={hold.handlers}
           />
         )}

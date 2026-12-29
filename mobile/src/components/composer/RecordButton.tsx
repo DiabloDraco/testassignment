@@ -7,12 +7,12 @@ import { Icon } from '../ui/icons';
 
 interface Props {
   kind: RecordKind;
-  /** Идёт запись, кнопку держат */
-  recording: boolean;
+  /** Кнопку держат: запись идёт или вот-вот начнётся */
+  active: boolean;
   handlers: GestureResponderHandlers;
 }
 
-export function RecordButton({ kind, recording, handlers }: Props) {
+export function RecordButton({ kind, active, handlers }: Props) {
   const t = useT();
   const colors = useColors();
   const styles = useStyles();
@@ -30,14 +30,14 @@ export function RecordButton({ kind, recording, handlers }: Props) {
               'Кружок: удерживайте, чтобы записать, нажмите, чтобы перейти к голосовому',
             )
       }
-      style={[styles.button, recording && styles.recording]}
+      style={[styles.button, active && styles.active]}
     >
       <Icon
         name={kind === 'voice' ? 'mic' : 'circleVideo'}
         size={26}
-        color={recording ? '#ffffff' : colors.hint}
+        color={active ? '#ffffff' : colors.hint}
       />
-      {recording && (
+      {active && (
         <View style={styles.lock} pointerEvents="none">
           <Icon name="lock" size={20} color={colors.hint} />
         </View>
@@ -56,7 +56,7 @@ const useStyles = createStyles((colors) => ({
     backgroundColor: colors.paper,
     boxShadow: '0 1px 2px #10232f26',
   },
-  recording: {
+  active: {
     backgroundColor: colors.blue,
     transform: [{ scale: 1.25 }],
   },

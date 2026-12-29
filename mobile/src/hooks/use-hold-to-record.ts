@@ -6,7 +6,8 @@ import {
 } from 'react-native';
 import type { useRecorder } from './use-recorder';
 
-const HOLD_MS = 250;
+/** Касание короче только переключает голосовое и кружок */
+const HOLD_MS = 150;
 const CANCEL_DISTANCE = 100;
 const LOCK_DISTANCE = 70;
 

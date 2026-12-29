@@ -20,6 +20,7 @@ export function useRecorder(
   const aborted = useRef(false);
   const onCamera = useRef<((camera: CameraView | null) => void) | null>(null);
   const [seconds, setSeconds] = useState<number | null>(null);
+  const [preparing, setPreparing] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const active = seconds !== null;
@@ -62,6 +63,7 @@ export function useRecorder(
       onAllowed();
       return null;
     }
+    setPreparing(true);
     if (kind === 'voice') return startVoice();
     const camera = await openCamera();
     return camera && startCircle(camera);
@@ -90,6 +92,7 @@ export function useRecorder(
       if (!aborted.current) setError((reason as Error).message);
     } finally {
       starting.current = false;
+      setPreparing(false);
       onCamera.current = null;
     }
   };
@@ -103,6 +106,8 @@ export function useRecorder(
 
   return {
     seconds,
+    /** Микрофон или камера включаются: кнопка уже отвечает на палец */
+    preparing,
     /** Камеру надо показать: кружок пишет то, что она видит */
     cameraOpen,
     /** Камера включилась или, если null, не смогла */
@@ -132,6 +137,7 @@ export function useRecorder(
     starting: () => starting.current,
     cancel: () => {
       aborted.current = true;
+      setPreparing(false);
       take()?.cancel();
       onCamera.current?.(null);
       setCameraOpen(false);
