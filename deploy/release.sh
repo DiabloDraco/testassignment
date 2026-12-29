@@ -20,7 +20,7 @@ fail() {
 for tool in node pm2 curl; do
   command -v "$tool" > /dev/null || fail "на сервере не найден $tool"
 done
-[ -f "$home/shared/.env" ] || fail "нет $home/shared/.env, см. README"
+[ -f "$home/shared/.env" ] || fail "нет $home/shared/.env, см. deploy/README.md"
 mkdir -p "$home/releases" "$home/shared/uploads"
 
 port=$(sed -n 's/^PORT=\([0-9]*\).*/\1/p' "$home/shared/.env" | tail -1)

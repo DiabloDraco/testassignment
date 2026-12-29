@@ -73,7 +73,7 @@ jobs:
           SSH_KEY: ${{ secrets.SSH_KEY }}
         run: |
           if [ -z "$SSH_KEY" ]; then
-            echo '::error::Не задан секрет SSH_KEY, см. раздел «Выкладка» в README'
+            echo '::error::Не задан секрет SSH_KEY, см. deploy/README.md'
             exit 1
           fi
           install -m 700 -d ~/.ssh
