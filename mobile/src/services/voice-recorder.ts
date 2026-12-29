@@ -5,9 +5,9 @@ import {
   RecordingPresets,
   getRecordingPermissionsAsync,
   requestRecordingPermissionsAsync,
-  setAudioModeAsync,
 } from 'expo-audio';
 import { createDraft } from './attachment-drafts';
+import { listenMode, recordMode } from './audio-mode';
 import { MIN_SECONDS, type Recording, startClock } from './recorder';
 
 const OPTIONS: RecordingOptions = {
@@ -29,7 +29,7 @@ export async function askForMicrophone(): Promise<boolean> {
 }
 
 export async function startVoice(): Promise<Recording> {
-  await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+  await recordMode();
   const recorder = new AudioModule.AudioRecorder(OPTIONS);
   await recorder.prepareToRecordAsync();
   recorder.record();
@@ -49,7 +49,7 @@ export async function startVoice(): Promise<Recording> {
       return recorder.uri;
     } finally {
       recorder.release();
-      setAudioModeAsync({ allowsRecording: false }).catch(() => undefined);
+      void listenMode();
     }
   };
 

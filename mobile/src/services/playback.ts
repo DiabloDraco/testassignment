@@ -1,3 +1,6 @@
+import { Platform } from 'react-native';
+import { listenMode } from './audio-mode';
+
 interface Player {
   play: () => void;
   pause: () => void;
@@ -9,7 +12,11 @@ let current: Player | null = null;
 export function playAlone(player: Player): void {
   if (current !== player) silence();
   current = player;
-  player.play();
+  if (Platform.OS !== 'ios') return player.play();
+  // После записи iPhone может остаться в режиме разговора: звук там тихий
+  void listenMode().then(() => {
+    if (current === player) player.play();
+  });
 }
 
 /** Плеер убрали с экрана: управлять им больше нельзя. */
